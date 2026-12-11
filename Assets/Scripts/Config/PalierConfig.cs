@@ -11,10 +11,7 @@ public class PalierConfig : ScriptableObject
     {
         public string name;
 
-        [FormerlySerializedAs("portrait")] // garde tes anciennes données
-        public Sprite icon;               // ex-portrait -> sert pour Map/HUD/hover
-
-        public Sprite portrait;           // grande image centrale (près de la table)
+        public Sprite portrait;           // portrait de l'adversaire (Portrait_P2, carte, survol)
         public string description;        // hover panel
 
         [Header("Affliction")]
@@ -22,6 +19,12 @@ public class PalierConfig : ScriptableObject
         public string afflictionDescription;    // affliction text
         public string afflictionKey;            // affliction clé
         public Sprite afflictionIcon;           // illustration du trait (AddBox / cartes de choix)
+
+        [Header("Portrait 3D")]
+        [Tooltip("Modèle 3D (FBX ou prefab) affiché à la place du portrait dessiné. Vide = portrait 2D.")]
+        public GameObject portraitModel;
+        [Tooltip("Animator Controller du modèle. Vide = celui par défaut du Portrait3DRenderer.")]
+        public RuntimeAnimatorController portraitController;
     }
 
 

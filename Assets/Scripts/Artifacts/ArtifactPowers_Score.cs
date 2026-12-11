@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class FuneralLedgerEffect : IArtifactEffect
 {
-    public int threshold = 70;  // Seuil de 70 pts
+    public int threshold = 50;  // Seuil de 50 pts
     public float bonusPct = 0.50f;  // +50%
     public int penaltyFlat = -20;
 
@@ -23,7 +23,7 @@ public class FuneralLedgerEffect : IArtifactEffect
 
         if (!allow)
         {
-            reason = "Utilisable avant la Clause (ou avant/juste après le 1er jet).";
+            reason = "Utilisable avant la Confirmation (ou avant/juste après le 1er jet).";
             return false;
         }
 
@@ -49,7 +49,7 @@ public class FuneralLedgerEffect : IArtifactEffect
 
         gm.hintBanner?.Show(
             gm.CanActivateScorePreClauseNow()
-            ? $"Livre des Comptes Funèbres armé : le FLASH comptera dans le seuil (puis ×{Mathf.RoundToInt((1f+bonusPct)*100)}% si atteint)."
+            ? $"Livre des Comptes Funèbres armé : le BRELAN comptera dans le seuil (puis ×{Mathf.RoundToInt((1f+bonusPct)*100)}% si atteint)."
             : $"Livre des Comptes Funèbres activé : +{Mathf.RoundToInt(bonusPct*100)}% si le seuil est atteint, sinon {penaltyFlat}."
         );
 
@@ -130,6 +130,73 @@ public class EntryTicketEffect : IArtifactEffect
         gm.uiLog?.Append("Artefact: Ticket d’entrée utilisé.");
 
         onConsumed?.Invoke();
+    }
+}
+
+/// <summary>
+/// SCORE — "Cercueil maudit"
+/// Banque le score courant (même en péril / en pleine Clause) mais MET FIN au tour.
+/// </summary>
+public class CursedCoffinEffect : IArtifactEffect
+{
+    public bool IsUsableNow(GameManager gm, out string reason)
+    {
+        reason = null;
+        if (gm == null) { reason = "Contexte manquant."; return false; }
+        if (!gm.CanUseCursedCoffinNow())
+        { reason = "Cercueil maudit : aucun score du tour à banquer."; return false; }
+        return true;
+    }
+
+    public void BeginUse(GameManager gm, Action onConsumed)
+    {
+        gm.Artifact_CursedCoffinBank();
+        onConsumed?.Invoke();
+    }
+}
+
+/// <summary>
+/// LÉGENDAIRE — "Clefs du croquemort"
+/// Concède le combat en cours (compté comme perdu) SANS perdre de vie. Interdit contre le Boss.
+/// </summary>
+public class UndertakerKeysEffect : IArtifactEffect
+{
+    public bool IsUsableNow(GameManager gm, out string reason)
+    {
+        reason = null;
+        if (gm == null) { reason = "Contexte manquant."; return false; }
+        if (!gm.CanConcedeMatchNow())
+        { reason = "Clefs du croquemort : inutilisable ici (ou contre le Boss)."; return false; }
+        return true;
+    }
+
+    public void BeginUse(GameManager gm, Action onConsumed)
+    {
+        onConsumed?.Invoke();            // on se retire de l'inventaire AVANT de clore le match
+        gm.Artifact_ConcedeMatchNoLife();
+    }
+}
+
+/// <summary>
+/// LÉGENDAIRE — "Bingo post-mortem"
+/// Gain instantané de 150 points, PUIS fin du tour : le score du tour en cours est annulé
+/// (les 150 points ne s'y ajoutent pas) et la main passe à l'adversaire.
+/// </summary>
+public class BingoPostMortemEffect : IArtifactEffect
+{
+    public bool IsUsableNow(GameManager gm, out string reason)
+    {
+        reason = null;
+        if (gm == null) { reason = "Contexte manquant."; return false; }
+        if (!gm.IsPlayerTurn || gm.IsMatchOverOrScreen())
+        { reason = "Utilisable pendant votre tour."; return false; }
+        return true;
+    }
+
+    public void BeginUse(GameManager gm, Action onConsumed)
+    {
+        onConsumed?.Invoke();             // on se retire de l'inventaire AVANT de clore le tour
+        gm.Artifact_BingoPostMortem();
     }
 }
 

@@ -29,7 +29,7 @@ public static class TraitCatalog
         new TraitDef("boss.obole",    "Obole de Charon",
             "Chaque bank du joueur perd 10% (arrondi)."),
         new TraitDef("boss.blacksun", "Soleil Noir",
-            "Au premier flash du joueur, la plus petite face restante devient 2 (une seule fois)."),
+            "Au premier brelan du joueur, la plus petite face restante devient 2 (une seule fois)."),
         new TraitDef("boss.audit",    "Audit des Morts",
             "1×/match, le Boss annule un artefact joué et le retire de l'inventaire."),
         new TraitDef("boss.tide",     "Marée montante",
@@ -44,7 +44,7 @@ public static class TraitCatalog
         new TraitDef("player.tax",          "Impôts bourgeois",
             "Si les 2 joueurs ont le même score, l'adversaire vous cède 20% de son score actuel."),
         new TraitDef("player.resurrection", "Résurrection",
-            "À 3 défaites, lancez le dé SUN : sur 5, 10 ou SUN, vous rejouez la partie perdue."),
+            "À 3 défaites, lancez le dé SOLEIL : sur 5, 10 ou SOLEIL, vous rejouez la partie perdue."),
         // ⚠️ Effet non encore branché dans la mécanique — défini pour le tutoriel (3e option).
         new TraitDef("player.horseshoe",    "Fer à Cheval",
             "1×/match : après un jet sans dé marquant, relancez gratuitement une fois."),

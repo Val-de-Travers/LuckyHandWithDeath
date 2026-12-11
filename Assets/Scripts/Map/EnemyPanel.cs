@@ -6,7 +6,6 @@ public class EnemyPanel : MonoBehaviour
 {
     [Header("Refs")]
     public RectTransform root;
-    public Image portrait;
     public TMP_Text nameText;
     public TMP_Text descText;
 
@@ -47,11 +46,6 @@ public class EnemyPanel : MonoBehaviour
     public void Show(PalierConfig.EnemyInfo info, Vector2 screenPos)
     {
         if (!root) return;
-        if (portrait) // image optionnelle dans le prefab
-        {
-            portrait.sprite = (info != null) ? info.icon : null;
-            portrait.enabled = (portrait.sprite != null);
-        }
 
         if (nameText)  nameText.text = info != null ? info.name : "—";
         if (descText)  descText.text = info != null ? (string.IsNullOrEmpty(info.description) ? "…" : info.description) : "";
@@ -62,9 +56,23 @@ public class EnemyPanel : MonoBehaviour
         Follow(screenPos);
     }
 
+    // Le Canvas est résolu à la demande : mis en cache une seule fois dans Awake, il restait
+    // nul si le panneau était instancié avant d'être reparenté — le panneau s'activait alors
+    // sans jamais se positionner, donc invisible hors écran. On le retrouve ici au besoin.
+    Canvas ResolveCanvas()
+    {
+        if (rootCanvas) return rootCanvas;
+        rootCanvas = GetComponentInParent<Canvas>()?.rootCanvas;
+        if (rootCanvas)
+            uiCam = (rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay)
+                  ? null
+                  : (rootCanvas.worldCamera ? rootCanvas.worldCamera : Camera.main);
+        return rootCanvas;
+    }
+
     public void Follow(Vector2 screenPos)
     {
-        if (!rootCanvas || !root) return;
+        if (!ResolveCanvas() || !root) return;
 
         var canvasRT = (RectTransform)rootCanvas.transform;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRT, screenPos, uiCam, out var local);

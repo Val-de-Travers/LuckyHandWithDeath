@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9d54c3a0bc974047a9c259572f1af87, type: 3}
+  m_Name: UndertakerKeys
+  m_EditorClassIdentifier: Assembly-CSharp::Artifact
+  id: undertaker_keys
+  displayName: Clefs du croquemort
+  description: "Permet de passer un combat en le consid\xE9rant comme perdu, sans
+    perdre de vie (sauf combat de Boss)."
+  icon: {fileID: -1429637526987099258, guid: a6c9fac5bc05340468d9f02d5119566a, type: 3}
+  rarity: 3
+  type: 0
+  effectKey: meta.concede_no_life

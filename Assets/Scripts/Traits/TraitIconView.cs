@@ -16,6 +16,26 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     // Opacité appliquée à un trait dont l'effet unique a déjà été consommé.
     const float UsedAlpha = 0.45f;
 
+    // Vignette actuellement survolée (null = aucune). Le GameManager s'en sert pour ne pas
+    // afficher la fiche du personnage par-dessus le tooltip d'un trait.
+    public static TraitIconView Hovered { get; private set; }
+
+    // Matériau noir et blanc partagé par toutes les vignettes de traits non activés.
+    static Material grayscaleMaterial;
+    static Material GrayscaleMaterial
+    {
+        get
+        {
+            if (!grayscaleMaterial)
+            {
+                var sh = Shader.Find("UI/Grayscale");
+                if (sh) grayscaleMaterial = new Material(sh) { name = "TraitGrayscale" };
+                else Debug.LogWarning("TraitIconView : shader « UI/Grayscale » introuvable (Assets/Resources/UIGrayscale.shader).");
+            }
+            return grayscaleMaterial;
+        }
+    }
+
     // used : le trait a un effet unique (1×/match) et il a déjà servi. La vignette est
     // atténuée et son titre préfixé de « (utilisé) ».
     // dimmed : le trait n'est PAS ACTIVÉ (palier trop bas) — même atténuation, sans préfixe
@@ -31,7 +51,9 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         // Titre en gras dans le tooltip (cohérent avec les autres survols de traits).
         tipText = string.IsNullOrEmpty(description) ? $"<b>{title}</b>" : $"<b>{title}</b>\n{description}";
 
-        bool faded = used || dimmed;
+        // Trait NON ACTIVÉ : noir et blanc, pleinement opaque (plus de transparence).
+        // Trait UTILISÉ (effet unique consommé) : atténué par transparence, comme avant.
+        bool faded = used && !dimmed;
 
         if (icon)
         {
@@ -39,6 +61,7 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
             icon.enabled = sprite != null;
             icon.preserveAspect = true;
             icon.raycastTarget = true;
+            if (dimmed && sprite != null) icon.material = GrayscaleMaterial;
             if (faded)
             {
                 var c = icon.color;
@@ -55,7 +78,13 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
             {
                 fallbackLabel.text = title;
                 fallbackLabel.raycastTarget = true;
-                if (faded)
+                if (dimmed)
+                {
+                    // Sans icône : texte gris, opaque (même lecture « non activé »).
+                    float g = 0.6f;
+                    fallbackLabel.color = new Color(g, g, g, fallbackLabel.color.a);
+                }
+                else if (faded)
                 {
                     var lc = fallbackLabel.color;
                     lc.a *= UsedAlpha;
@@ -63,6 +92,48 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
                 }
             }
         }
+    }
+
+    // ==== Contour blanc « trait actif » (l'effet est en train d'agir) ====
+    [Header("Contour actif")]
+    [Tooltip("Épaisseur (px) du contour blanc affiché quand le trait agit.")]
+    public float activeOutlineThickness = 6f;
+    GameObject activeOutline;
+
+    // Affiche/masque un cadre blanc autour de la vignette pour signaler que l'effet du trait
+    // est en train d'agir. Piloté par GameManager (côté joueur ET IA).
+    public void SetActiveOutline(bool on)
+    {
+        if (on && activeOutline == null) BuildActiveOutline();
+        if (activeOutline) activeOutline.SetActive(on);
+    }
+
+    void BuildActiveOutline()
+    {
+        activeOutline = new GameObject("ActiveOutline", typeof(RectTransform));
+        var rt = (RectTransform)activeOutline.transform;
+        rt.SetParent(transform, false);
+        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+        activeOutline.transform.SetAsLastSibling(); // au-dessus de l'icône
+
+        float t = Mathf.Max(1f, activeOutlineThickness);
+        AddOutlineBar(rt, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, t)); // haut
+        AddOutlineBar(rt, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, t)); // bas
+        AddOutlineBar(rt, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(t, 0f)); // gauche
+        AddOutlineBar(rt, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(t, 0f)); // droite
+    }
+
+    void AddOutlineBar(RectTransform parent, Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 size)
+    {
+        var bar = new GameObject("Bar", typeof(RectTransform));
+        var rt = (RectTransform)bar.transform;
+        rt.SetParent(parent, false);
+        rt.anchorMin = aMin; rt.anchorMax = aMax; rt.pivot = pivot;
+        rt.sizeDelta = size; rt.anchoredPosition = Vector2.zero;
+        var img = bar.AddComponent<Image>();
+        img.color = Color.white;
+        img.raycastTarget = false;
     }
 
     // ==== Mise en avant au survol (les vignettes se chevauchent quand elles sont nombreuses) ====
@@ -105,6 +176,7 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     public void OnPointerEnter(PointerEventData eventData)
     {
         isHover = true;
+        Hovered = this;
         SetFront(true);
 
         if (tooltip != null && !string.IsNullOrEmpty(tipText))
@@ -123,8 +195,24 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     public void OnPointerExit(PointerEventData eventData)
     {
         isHover = false;
+        if (Hovered == this) Hovered = null;
         SetFront(false);
 
         if (tooltip != null) tooltip.Hide();
+    }
+
+    // Filet de sécurité : si la vignette est désactivée/détruite pendant qu'elle est survolée
+    // (ex : fin de match / Game Over — un panneau apparaît par-dessus sans que le curseur
+    // ne quitte réellement la vignette, donc OnPointerExit ne se déclenche jamais), le tooltip
+    // resterait affiché à l'écran indéfiniment. On le masque explicitement ici.
+    void OnDisable()
+    {
+        if (Hovered == this) Hovered = null;
+        if (isHover)
+        {
+            isHover = false;
+            SetFront(false);
+            if (tooltip != null) tooltip.Hide();
+        }
     }
 }

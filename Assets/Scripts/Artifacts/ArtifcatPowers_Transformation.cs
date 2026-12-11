@@ -88,7 +88,7 @@ public class ApothecaryFortifierEffect : IArtifactEffect
 
             // Réévaluation complète : si le tour était perdu (WaitEnd) et que le dé
             // transformé devient marquant, le score du wimpout est restauré.
-            gm.Artifacts_ReevaluateAfterDiceChanged("Fortifiant : dé transformé — sélectionne un 5/10/SUN.");
+            gm.Artifacts_ReevaluateAfterDiceChanged("Fortifiant : dé transformé — sélectionne un 5/10/SOLEIL.");
             onConsumed?.Invoke();
         }, "Fortifiant : choisis un dé à améliorer (+1).");
     }
@@ -132,7 +132,7 @@ public class FlashScrollEffect : IArtifactEffect
 
             if (chosen.Count < 2)
             {
-                gm.hintBanner?.Show("Pas assez de dés pour compléter un FLASH."); return;
+                gm.hintBanner?.Show("Pas assez de dés pour compléter un BRELAN."); return;
             }
 
             // set faces (pivot + 2 autres), puis créer le flash standard
@@ -142,7 +142,7 @@ public class FlashScrollEffect : IArtifactEffect
 
             gm.Artifacts_CreateFlashFromIndices(new List<int> { idx, chosen[0], chosen[1] }, target);
             onConsumed?.Invoke();
-        }, "Parchemin de Flash : choisis le dé pivot.");
+        }, "Parchemin de Brelan : choisis le dé pivot.");
     }
 
     // Si pivot = Sun, on choisit une face numérique qui “colle” aux dés restants (Ten > Six > Five > Four > Three > Two)
@@ -157,7 +157,25 @@ public class FlashScrollEffect : IArtifactEffect
     }
 }
 
-public class MirrorEffect : IArtifactEffect
+// Alignement cosmique (légendaire) : transforme aléatoirement tous les dés libres en 10, 5 et un Sun.
+public class CosmicAlignmentEffect : IArtifactEffect
+{
+    public bool IsUsableNow(GameManager gm, out string reason)
+    {
+        reason = null;
+        if (gm == null) { reason = "Contexte manquant."; return false; }
+        if (!gm.CanUseRerollTurnNow()) { reason = "Utilisable après un jet."; return false; }
+        return true;
+    }
+
+    public void BeginUse(GameManager gm, Action onConsumed)
+    {
+        gm.Artifact_TransformAllToHigh();
+        onConsumed?.Invoke();
+    }
+}
+
+public class BrokenMirrorEffect : IArtifactEffect
 {
     public bool IsUsableNow(GameManager gm, out string reason)
     {
@@ -180,7 +198,7 @@ public class MirrorEffect : IArtifactEffect
                 var src = gm.dice[srcIdx];
                 var srcFace = src.GetFace();
 
-                gm.hintBanner?.Show($"Miroir : source = {(srcFace == DieFace.Sun ? "SUN" : ((int)srcFace).ToString())}. Choisis le dé cible (non verrouillé).");
+                gm.hintBanner?.Show($"Miroir brisé : source = {(srcFace == DieFace.Sun ? "SOLEIL" : ((int)srcFace).ToString())}. Choisis le dé cible (non verrouillé).");
                 // 2) choisir la CIBLE : un dé NON verrouillé différent de la source
                 gm.BeginExternalDiePick(
                     j => j >= 0 && j < gm.dice.Count && gm.dice[j] != null && j != srcIdx
@@ -195,13 +213,13 @@ public class MirrorEffect : IArtifactEffect
 
                         // Recalcule les éligibilités ; si le tour était perdu (WaitEnd) et que la
                         // copie crée du marquant, le score du wimpout est restauré.
-                        gm.Artifacts_ReevaluateAfterDiceChanged("Miroir : face copiée — tu peux sélectionner/continuer.");
+                        gm.Artifacts_ReevaluateAfterDiceChanged("Miroir brisé : face copiée — tu peux sélectionner/continuer.");
                         onConsumed?.Invoke();
                     },
-                    "Miroir : clique le dé cible."
+                    "Miroir brisé : clique le dé cible."
                 );
             },
-            "Miroir : clique le dé source (sa face sera copiée)."
+            "Miroir brisé : clique le dé source (sa face sera copiée)."
         );
     }
 }

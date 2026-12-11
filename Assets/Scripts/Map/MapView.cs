@@ -29,13 +29,13 @@ public class MapView : MonoBehaviour
         if (!enemyMarker) return;
 
         // Sprite + visibilité
-        var sprite = (info != null) ? info.icon : null;
+        var sprite = (info != null) ? info.portrait : null;
         enemyMarker.sprite = sprite;
 
         bool visible = (sprite != null);
         enemyMarker.enabled = visible;
         enemyMarker.gameObject.SetActive(visible);
-        if (visible) enemyMarker.SetNativeSize();
+        enemyMarker.preserveAspect = true; // portrait dessiné : taille du marqueur conservée
 
         // Hover panel
         var hover = enemyMarker.GetComponent<MapEnemyHover>();

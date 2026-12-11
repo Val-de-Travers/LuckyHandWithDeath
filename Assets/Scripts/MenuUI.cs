@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -38,6 +39,11 @@ public class MenuUI : MonoBehaviour
     [Tooltip("Mode d'affichage : Plein écran, Plein écran fenêtré, Fenêtré (options remplies en code).")]
     [SerializeField] private TMPro.TMP_Dropdown displayModeDropdown;
 
+    [Header("Options — Graphismes")]
+    [Tooltip("Niveau de détail graphique (Bas / Moyen / Élevé). Laisser vide : la liste est créée " +
+             "en code dans la section « Écran », par copie d'une liste existante.")]
+    [SerializeField] private TMPro.TMP_Dropdown graphicsDropdown;
+
     [Header("Options — Raccourcis")]
     [Tooltip("Bouton cliquable qui affiche/reconfigure la touche du bouton d'action 'Relancer'.")]
     [SerializeField] private Button rollKeyButton;
@@ -53,9 +59,14 @@ public class MenuUI : MonoBehaviour
     [Tooltip("Liste des langues. Pour l'instant purement indicatif (la bascule viendra plus tard).")]
     [SerializeField] private TMPro.TMP_Dropdown languageDropdown;
 
+    [Header("Version")]
+    [Tooltip("Libellé affichant la version du jeu (Player Settings > Version). Si vide, cherche l'objet 'TextVersion'.")]
+    [SerializeField] private TMPro.TMP_Text versionLabel;
+
     [Header("Scene")]
+    [Tooltip("Scène de jeu. Le tutoriel se joue dans CETTE scène (son TutorialManager s'active " +
+             "quand le bouton Tutorial est utilisé).")]
     [SerializeField] private string gameSceneName = "GameScene";
-    [SerializeField] private string tutorialSceneName = "TutoScene";
 
     const string PREF_FULLSCREEN = "pref_fullscreen";     // ancien réglage (migration)
     const string PREF_DISPLAY_MODE = "pref_display_mode"; // 0 plein écran, 1 plein écran fenêtré, 2 fenêtré
@@ -87,6 +98,17 @@ public class MenuUI : MonoBehaviour
         if (quitButton) quitButton.onClick.AddListener(QuitGame);
         if (settingsPanel) settingsPanel.gameObject.SetActive(false);
 
+        // Le dropdown du mode d'affichage n'est pas assigné dans les scènes : on le retrouve par son nom.
+        if (!displayModeDropdown && settingsPanel)
+            displayModeDropdown = settingsPanel.GetComponentsInChildren<TMPro.TMP_Dropdown>(true)
+                .FirstOrDefault(d => d.name == "ScreensDropdown");
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Navigateur : pas de fenêtre à fermer ni à redimensionner (la page itch.io s'en charge).
+        if (quitButton) quitButton.gameObject.SetActive(false);
+        if (resolutionDropdown) resolutionDropdown.gameObject.SetActive(false);
+        if (displayModeDropdown) displayModeDropdown.gameObject.SetActive(false);
+#else
         // Mode d'affichage sauvegardé (migration depuis l'ancien réglage plein écran on/off)
         int defaultMode = PlayerPrefs.GetInt(PREF_FULLSCREEN, 1) == 1 ? 1 : 2;
         displayModeIndex = Mathf.Clamp(PlayerPrefs.GetInt(PREF_DISPLAY_MODE, defaultMode), 0, DisplayModes.Length - 1);
@@ -94,9 +116,23 @@ public class MenuUI : MonoBehaviour
 
         SetupDisplayModeDropdown();
         SetupResolutionDropdown();
+#endif
+        SetupGraphicsDropdown();
         SetupVolumeSliders();
         SetupShortcuts();
         SetupLanguageDropdown();
+        SetupVersionLabel();
+    }
+
+    // ----- Version du jeu (bas gauche du menu)
+    void SetupVersionLabel()
+    {
+        if (!versionLabel)
+        {
+            var go = GameObject.Find("TextVersion");
+            if (go) versionLabel = go.GetComponent<TMPro.TMP_Text>();
+        }
+        if (versionLabel) versionLabel.text = $"Version : {Application.version}";
     }
 
     void Update()
@@ -106,9 +142,9 @@ public class MenuUI : MonoBehaviour
         {
 #if ENABLE_INPUT_SYSTEM
             var lkb = Keyboard.current;
-            if (lkb != null && lkb.escapeKey.wasPressedThisFrame) { CancelRebind(); return; }
+            if (lkb != null && lkb.escapeKey.wasPressedThisFrame) { LastEscapeFrame = Time.frameCount; CancelRebind(); return; }
 #else
-            if (Input.GetKeyDown(KeyCode.Escape)) { CancelRebind(); return; }
+            if (Input.GetKeyDown(KeyCode.Escape)) { LastEscapeFrame = Time.frameCount; CancelRebind(); return; }
 #endif
             if (KeyBindings.TryCapture(out KeyCode captured))
                 CompleteRebind(captured);
@@ -121,7 +157,7 @@ public class MenuUI : MonoBehaviour
         if (kb != null)
         {
             if (settingsPanel && settingsPanel.gameObject.activeSelf && kb.escapeKey.wasPressedThisFrame)
-                ToggleSettings(false);
+            { LastEscapeFrame = Time.frameCount; ToggleSettings(false); }
 
             // F11 : bascule Fenêtré ↔ Plein écran fenêtré
             if (kb.f11Key.wasPressedThisFrame)
@@ -138,25 +174,47 @@ public class MenuUI : MonoBehaviour
 #else
         // Legacy Input Manager
         if (settingsPanel && settingsPanel.gameObject.activeSelf && Input.GetKeyDown(KeyCode.Escape))
-            ToggleSettings(false);
+        { LastEscapeFrame = Time.frameCount; ToggleSettings(false); }
         if (Input.GetKeyDown(KeyCode.F11))
             ToggleWindowedShortcut();
 #endif
     }
 
-    void StartGame()
+    // ===================== ACTIONS DU MENU =====================
+    // Publiques : elles sont aussi déclenchées par les marque-pages 3D (Menu3DController),
+    // pas seulement par les Buttons du Canvas — qui peuvent d'ailleurs être absents.
+
+    /// <summary>Vrai tant que le panneau Options est affiché (le menu 3D ignore alors les clics).</summary>
+    public bool IsSettingsOpen => settingsPanel && settingsPanel.gameObject.activeSelf;
+
+    /// <summary>Panneau Options (lu par le compositing du menu pour l'adoucir à cet endroit).</summary>
+    public RectTransform SettingsPanel => settingsPanel;
+
+    /// <summary>
+    /// Image (Time.frameCount) où ce panneau a consommé la touche Échap (fermeture, annulation d'un
+    /// raccourci). Le menu de pause du jeu s'en sert pour ne pas réagir à la même pression.
+    /// </summary>
+    public int LastEscapeFrame { get; private set; } = -1;
+
+    public void StartGame()
     {
+        TutorialScene.Requested = false; // partie normale : le TutorialManager s'effacera
         if (!string.IsNullOrEmpty(gameSceneName))
             SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
     }
 
-    void StartTutorial()
+    // Le tutoriel se joue dans la scène de jeu : on charge la même scène en demandant le tuto.
+    public void StartTutorial()
     {
-        if (!string.IsNullOrEmpty(tutorialSceneName))
-            SceneManager.LoadScene(tutorialSceneName, LoadSceneMode.Single);
+        TutorialScene.Requested = true;
+        if (!string.IsNullOrEmpty(gameSceneName))
+            SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
     }
 
-    void QuitGame()
+    public void OpenSettings() => ToggleSettings(true);
+    public void CloseSettings() => ToggleSettings(false);
+
+    public void QuitGame()
     {
 #if UNITY_EDITOR
         EditorApplication.isPlaying = false; // en éditeur : sortir du mode Play
@@ -349,6 +407,85 @@ public class MenuUI : MonoBehaviour
         // effective sera implémentée plus tard.
         PlayerPrefs.SetInt(PREF_LANGUAGE, index);
         PlayerPrefs.Save();
+    }
+
+    // ===================== OPTIONS : GRAPHISMES =====================
+    // Un seul réglage pour tout ce qui coûte cher à l'image (échelle de rendu, compositing,
+    // résolution des dés et du portrait, ombres) : voir GraphicsQuality.
+    // La liste n'existe dans aucune scène : plutôt que de demander un câblage dans l'Inspector
+    // pour MainMenu ET MainMenu3D, on la fabrique par copie d'une liste déroulante déjà en place,
+    // qui porte déjà la bonne police, les bonnes couleurs et le bon gabarit d'options.
+
+    const string GraphicsDropdownName = "GraphicsDropdown";
+
+    void SetupGraphicsDropdown()
+    {
+        if (!graphicsDropdown && settingsPanel)
+            graphicsDropdown = settingsPanel.GetComponentsInChildren<TMPro.TMP_Dropdown>(true)
+                .FirstOrDefault(d => d.name == GraphicsDropdownName);
+
+        if (!graphicsDropdown)
+        {
+            // Modèle à copier, par ordre de préférence : les listes de la section « Écran »
+            // d'abord, pour que la copie tombe dans la bonne section.
+            var model = displayModeDropdown ? displayModeDropdown
+                      : resolutionDropdown ? resolutionDropdown
+                      : languageDropdown;
+            if (!model) return;   // panneau d'options sans aucune liste : rien à copier
+            graphicsDropdown = BuildGraphicsDropdown(model);
+        }
+
+        graphicsDropdown.ClearOptions();
+        graphicsDropdown.AddOptions(new System.Collections.Generic.List<string>
+        {
+            "Graphismes : Bas", "Graphismes : Moyen", "Graphismes : Élevé"
+        });
+        graphicsDropdown.SetValueWithoutNotify(GraphicsQuality.Level);
+        graphicsDropdown.RefreshShownValue();
+        graphicsDropdown.onValueChanged.AddListener(OnGraphicsChanged);
+    }
+
+    void OnGraphicsChanged(int index)
+    {
+        // GraphicsQuality enregistre le choix et l'applique au pipeline comme aux composants
+        // de la scène ouverte : rien d'autre à faire ici.
+        GraphicsQuality.Level = index;
+    }
+
+    TMPro.TMP_Dropdown BuildGraphicsDropdown(TMPro.TMP_Dropdown model)
+    {
+        var clone = Instantiate(model, model.transform.parent);
+        clone.name = GraphicsDropdownName;
+        clone.gameObject.SetActive(true);            // dans le navigateur, le modèle est masqué
+        clone.onValueChanged.RemoveAllListeners();   // par précaution : le clone part sans abonné
+        clone.interactable = true;
+
+        // Pas de libellé séparé : aucune des listes de cette section n'en a, et les intitulés
+        // portent eux-mêmes le nom du réglage.
+        var rect = (RectTransform)clone.transform;
+        rect.anchoredPosition = RowBelowVisibleSiblings(rect, (RectTransform)model.transform);
+        return clone;
+    }
+
+    // Place une ligne sous la dernière ligne VISIBLE de sa section. Dans le navigateur, « Écran »
+    // et « Résolution » sont masquées : la liste des graphismes y prend naturellement leur place
+    // au lieu de laisser un trou. Les lignes de ce panneau sont posées à la main, sans Layout
+    // Group, et toutes avec un pivot centré — d'où le calcul direct des bords.
+    static Vector2 RowBelowVisibleSiblings(RectTransform self, RectTransform fallback, float gap = 14f)
+    {
+        var parent = self.parent as RectTransform;
+        if (!parent) return fallback.anchoredPosition;
+
+        float lowest = float.MaxValue;
+        for (int i = 0; i < parent.childCount; i++)
+        {
+            var child = parent.GetChild(i) as RectTransform;
+            if (!child || child == self || !child.gameObject.activeSelf) continue;
+            lowest = Mathf.Min(lowest, child.anchoredPosition.y - child.rect.height * 0.5f);
+        }
+        if (lowest == float.MaxValue) return fallback.anchoredPosition;   // section entièrement masquée
+
+        return new Vector2(fallback.anchoredPosition.x, lowest - gap - self.rect.height * 0.5f);
     }
 
     // ===================== OPTIONS : MODE D'AFFICHAGE =====================

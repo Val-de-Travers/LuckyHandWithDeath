@@ -15,7 +15,7 @@ MonoBehaviour:
   id: TicketEntree
   displayName: "Ticket d'entr\xE9e"
   description: "Gagne automatiquement les 35 points d\u2019entr\xE9e."
-  icon: {fileID: 6972543987481143088, guid: 8dd69cb39b1903f41b3842db64d13ada, type: 3}
+  icon: {fileID: 7669047190363988932, guid: 70d5466be4006194fbe3180f5eff7b21, type: 3}
   rarity: 0
   type: 3
   effectKey: score.entry_ticket

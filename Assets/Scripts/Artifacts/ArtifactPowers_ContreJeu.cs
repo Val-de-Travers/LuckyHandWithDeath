@@ -39,7 +39,7 @@ public class SleepingHornCounterEffect : CounterPlayEffectBase
         if (!base.IsUsableNow(gm, out reason)) return false;
         if (!gm.AIHasActiveFlash())
         {
-            reason = "Corne de sommeil : utilisable seulement quand l'IA vient de faire un Flash.";
+            reason = "Corne de sommeil : utilisable seulement quand l'IA vient de faire un Brelan.";
             return false;
         }
         return true;
@@ -52,12 +52,34 @@ public class SleepingHornCounterEffect : CounterPlayEffectBase
     }
 }
 
-// Coup de table : relance un dé aléatoire (non verrouillé) de l'IA.
-public class SlamTableEffect : CounterPlayEffectBase
+// Tuyau à air : relance un dé aléatoire (non verrouillé) de l'IA.
+public class AirPipeEffect : CounterPlayEffectBase
 {
     public override void BeginUse(GameManager gm, Action onConsumed)
     {
-        gm.CounterPlay_SlamTable();
+        gm.CounterPlay_AirPipe();
+        onConsumed?.Invoke();
+    }
+}
+
+// Guillotine flambant neuve : annule le score du tour de l'adversaire. Jouable UNIQUEMENT au
+// moment où l'IA valide son score en fin de tour (fenêtre « pré-bank »), pas en cours de tour.
+public class GuillotineCounterEffect : CounterPlayEffectBase
+{
+    public override bool IsUsableNow(GameManager gm, out string reason)
+    {
+        if (!base.IsUsableNow(gm, out reason)) return false;
+        if (!gm.IsAIPreBankCounterOpen())
+        {
+            reason = "Guillotine : jouable seulement quand l'adversaire valide son score (juste avant de banquer).";
+            return false;
+        }
+        return true;
+    }
+
+    public override void BeginUse(GameManager gm, Action onConsumed)
+    {
+        gm.CounterPlay_Guillotine();
         onConsumed?.Invoke();
     }
 }

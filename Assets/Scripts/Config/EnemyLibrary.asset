@@ -14,51 +14,55 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyLibrary
   allEnemies:
   - name: Le Pendu
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
     portrait: {fileID: 3534490129180992306, guid: e3e081e6093506c429600ba02c4b8969, type: 3}
     description: Il a encore la corde au cou et les yeux rouges.
     afflictionName: "N\u0153ud Coulant"
     afflictionDescription: "\xC0 chaque relance de 1 d\xE9, 10% qu\u2019un d\xE9
       tombe \xE0 2."
     afflictionKey: 'noose '
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 919132149155446097, guid: e0f0bec3614fc9f4390af0ce9a0459e5, type: 3}
+    portraitController: {fileID: 9100000, guid: 2586d76bc97d32143b70f676bb21dc88, type: 2}
   - name: Le Sorcier
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
-    portrait: {fileID: -6768389568577430751, guid: 5b8acf489d18b284bb7661e4bcbef4fe, type: 3}
+    portrait: {fileID: 2248999288101059539, guid: c49cef6501c252c4b8cce854747daa00, type: 3}
     description: 
     afflictionName: "Mal\xE9diction maudite"
     afflictionDescription: 
     afflictionKey: 
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 0}
+    portraitController: {fileID: 0}
   - name: Le Noble
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
-    portrait: {fileID: -6768389568577430751, guid: 5b8acf489d18b284bb7661e4bcbef4fe, type: 3}
+    portrait: {fileID: 8408277706390387068, guid: a8657efe7196c0545b8cd035018c2a2a, type: 3}
     description: "D\xE9capit\xE9 par son personnel, il vous regarde avec d\xE9dains
       malgr\xE9 le fait qu'il n'ait plus de t\xEAte."
     afflictionName: "Bien n\xE9"
-    afflictionDescription: "Il gagne 35 points d\u2019office sur ses 3 premiers jets."
+    afflictionDescription: "Il gagne 35 points d\u2019office \xE0 son premier tour."
     afflictionKey: wellborn
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 0}
+    portraitController: {fileID: 0}
   - name: La Magicienne
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
-    portrait: {fileID: -6768389568577430751, guid: 5b8acf489d18b284bb7661e4bcbef4fe, type: 3}
+    portrait: {fileID: -388002581265246168, guid: 7f749d272e9131842b95af7f05ef29c0, type: 3}
     description: "Elle a lanc\xE9 un sort interdit. Sa confr\xE9rie la donc faite
       ex\xE9cuter."
     afflictionName: Runes magiques
-    afflictionDescription: "20% de chances tous les 3 tours de faire un flash al\xE9atoires."
+    afflictionDescription: "20% de chances tous les 3 tours de faire un brelan al\xE9atoire."
     afflictionKey: runes
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 0}
+    portraitController: {fileID: 0}
   - name: L'Alchimiste
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
-    portrait: {fileID: -6768389568577430751, guid: 5b8acf489d18b284bb7661e4bcbef4fe, type: 3}
+    portrait: {fileID: -256370644041183034, guid: d110d6d01f8d96b44a1c5cfc826df4d9, type: 3}
     description: "Il a mal r\xE9alis\xE9 une potion et le client s'est retourn\xE9
       contre lui en le poignardant."
     afflictionName: "Potion sp\xE9ciale"
     afflictionDescription: 
     afflictionKey: 
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 0}
+    portraitController: {fileID: 0}
   - name: Le Tavernier
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
     portrait: {fileID: 3534490129180992306, guid: e3e081e6093506c429600ba02c4b8969, type: 3}
     description: "Il a \xE9t\xE9 \xE9cras\xE9 par ses tonneaux de bi\xE8re lors d\u2019un
       changement de service."
@@ -66,60 +70,78 @@ MonoBehaviour:
     afflictionDescription: "Si le joueur adverse d\xE9passes 75 sur un tour, il dois
       banker."
     afflictionKey: happyhour
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 919132149155446097, guid: e0f0bec3614fc9f4390af0ce9a0459e5, type: 3}
+    portraitController: {fileID: 9100000, guid: 2586d76bc97d32143b70f676bb21dc88, type: 2}
   - name: Le Chasseur
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
-    portrait: {fileID: 3534490129180992306, guid: e3e081e6093506c429600ba02c4b8969, type: 3}
-    description: "Il a tr\xE9buch\xE9 sur son pi\xE8ge \xE0 ours la t\xEAte la premi\xE8re."
+    portrait: {fileID: -6967488646566969364, guid: da0be3523b8b27946be715e84cb9df18, type: 3}
+    description: "Il a tr\xE9buch\xE9 sur son pi\xE8ge \xE0 ours la t\xEAte la premi\xE8re
+      durant une nuit de chasse."
     afflictionName: 'Pistage '
     afflictionDescription: "Son premier jet de la partie aura 2 d\xE9s de 10 "
     afflictionKey: tracking
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 0}
+    portraitController: {fileID: 0}
   - name: La Chevaleresse
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
-    portrait: {fileID: 3534490129180992306, guid: e3e081e6093506c429600ba02c4b8969, type: 3}
+    portrait: {fileID: 7981786017166334238, guid: e7892708062a5b045a4de220cb076232, type: 3}
     description: "Elle a \xE9t\xE9 transperc\xE9 d\u2019un coup d\u2019\xE9p\xE9e
       car la noblesse locale a d\xE9couvert qu\u2019elle \xE9tait une femme."
     afflictionName: "Coup d\u2019estoc"
     afflictionDescription: "En cas de d\xE9faite lors d\u2019une Confirmation pour
       un Brelan, elle peut relancer exceptionnellement le d\xE9 perdant."
     afflictionKey: 'estoc '
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 0}
+    portraitController: {fileID: 0}
   - name: "Le Ma\xEEtre-Pigeon"
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
-    portrait: {fileID: 3534490129180992306, guid: e3e081e6093506c429600ba02c4b8969, type: 3}
-    description: "Il a subit une r\xE9volte de ses pigeons voyageurs et a les yeux
-      crev\xE9s."
+    portrait: {fileID: -7432142304435637845, guid: 76cd9416f04ec2d4fbd6414c00bfbcfc, type: 3}
+    description: "Il a subit une r\xE9volte de ses pigeons voyageurs et a eu les
+      yeux crev\xE9s."
     afflictionName: "Lanc\xE9 de graines"
     afflictionDescription: 
     afflictionKey: 
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 0}
+    portraitController: {fileID: 0}
   - name: L'Assassin
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
-    portrait: {fileID: -6768389568577430751, guid: 5b8acf489d18b284bb7661e4bcbef4fe, type: 3}
+    portrait: {fileID: -331134143578368268, guid: 047b46f7af70edd40a7df2ff799c2970, type: 3}
     description: "Il s'est tromp\xE9 de breuvage o\xF9 il avait renvers\xE9 le poison
-      dedans."
+      a donner \xE0 sa cible."
     afflictionName: "Verre empoisonn\xE9 "
     afflictionDescription: "1 fois dans la partie si l\u2019adversaire d\xE9passe
       100 points, son score final est divis\xE9 par 2."
     afflictionKey: 'poisonglass '
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 0}
+    portraitController: {fileID: 0}
   - name: L'Amoureux
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
     portrait: {fileID: 3534490129180992306, guid: e3e081e6093506c429600ba02c4b8969, type: 3}
     description: "Il s\u2019est donn\xE9 la mort en constatant que sa promise la
       trompait."
     afflictionName: Lettre de rupture
     afflictionDescription: 
     afflictionKey: ' '
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 0}
+    portraitController: {fileID: 0}
   - name: "Le Tr\xE9sorier"
-    icon: {fileID: -8820945892013468599, guid: 3606ee7c127231948a1f513972ecb9fd, type: 3}
-    portrait: {fileID: -6768389568577430751, guid: 5b8acf489d18b284bb7661e4bcbef4fe, type: 3}
+    portrait: {fileID: 7692172834978034898, guid: 09ad9534794e3e94ab16f7939fd308f6, type: 3}
     description: "Il a \xE9t\xE9 tabass\xE9 \xE0 mort par des villageois lors de
       l\u2019imp\xF4t f\xE9odale mensuel."
     afflictionName: "Pr\xE9l\xE9vement \xE0 la source"
-    afflictionDescription: "Il pr\xE9l\xE8ve 10 points sur tous les tours gagnant
-      de l\u2019adversaire."
+    afflictionDescription: "Il pr\xE9l\xE8ve 10 % sur tous les tours gagnant de l\u2019adversaire."
     afflictionKey: 
-    afflictionIcon: {fileID: -243292356992684390, guid: 19f70588b976a414aa71568f46d3e0e5, type: 3}
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 0}
+    portraitController: {fileID: 0}
+  - name: L'Arlequin
+    portrait: {fileID: 8044042384530501134, guid: 8d90148ca15af1541aa760a82bf8f024, type: 3}
+    description: "Il est all\xE9 assez loin lors d\u2019une repr\xE9sentation th\xE9\xE2trales
+      o\xF9 son personnage meure dans la pi\xE8ce, il a donc fait de m\xEAme."
+    afflictionName: "Lev\xE9 de rideaux"
+    afflictionDescription: "\xE0 trouver"
+    afflictionKey: 
+    afflictionIcon: {fileID: -8088853566183019042, guid: 772565e64773b6140b246140bbb87bac, type: 3}
+    portraitModel: {fileID: 0}
+    portraitController: {fileID: 0}

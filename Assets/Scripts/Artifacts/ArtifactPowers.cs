@@ -28,35 +28,44 @@ public class ArtifactPowers : MonoBehaviour
         // 
         registry["reroll_one_die"] = new CheaterBoneEffect();
         registry["reroll_turn"] = new TimeRerollTurnEffect();
+        registry["restart_turn"] = new TimeRestartTurnEffect();   // Temps niv2 : relance tout le tour
         registry["reroll_match"] = new TimeRerollMatchEffect();
 
         // TRANSFORMATION
         registry["transform.balance"] = new JusticeBalanceEffect();
         registry["transform.plus1"] = new ApothecaryFortifierEffect();
         registry["transform.flashscroll"] = new FlashScrollEffect();
+        registry["transform.cosmic_alignment"] = new CosmicAlignmentEffect(); // Alignement cosmique (légendaire)
 
-        var mirror = new MirrorEffect();
-        registry["transform.mirror"] = mirror;
-        registry["add.mirror"] = mirror;   // clé utilisée par l'asset Mirror
-        registry["mirror"] = mirror;       // id de l'asset (fallback)
+        var brokenMirror = new BrokenMirrorEffect();
+        registry["transform.broken_mirror"] = brokenMirror;
+        registry["add.broken_mirror"] = brokenMirror;   // clé utilisée par l'asset BrokenMirror
+        registry["broken_mirror"] = brokenMirror;       // id de l'asset (fallback)
 
         // AJOUT
         registry["add.surprise"] = new SurpriseDieEffect();
         registry["add.bottle_sun"] = new BottleSunEffect();
         registry["add.love_filter"] = new LoveFilterEffect();
+        registry["add.mystery_parcel"] = new MysteryParcelEffect();   // Mystérieux colis
+        registry["add.human_sacrifice"] = new HumanSacrificeEffect(); // Sacrifice humain
+        registry["add.royal_gift"] = new RoyalGiftEffect();           // Cadeau royal (légendaire)
 
         // SCORE
         registry["score.funeral_ledger"] = new FuneralLedgerEffect();
         registry["score.marriage_dot"] = new MarriageDotEffect();
         registry["score.entry_ticket"] = new EntryTicketEffect();
+        registry["score.cursed_coffin"] = new CursedCoffinEffect();   // Cercueil maudit
+        registry["score.bingo_postmortem"] = new BingoPostMortemEffect(); // Bingo post-mortem (légendaire)
+        registry["meta.concede_no_life"] = new UndertakerKeysEffect();      // Clefs du croquemort (légendaire)
 
         // CONTRE-JEU (jouable uniquement pendant le tour de l'IA)
         // Enregistré à la fois par effectKey ET par id normalisé (les assets ont souvent un effectKey vide).
         var piercedPurse = new PiercedPurseEffect();
         var sleepingHorn = new SleepingHornCounterEffect();
-        var slamTable = new SlamTableEffect();
+        var airPipe = new AirPipeEffect();
         var watchersTower = new WatchersTowerEffect();
         var poison = new QuestionablePoisonCounterEffect();
+        var guillotine = new GuillotineCounterEffect();
 
         registry["counter.pierced_purse"] = piercedPurse;
         registry["piercedpurse"] = piercedPurse;              // id de l'asset
@@ -64,14 +73,17 @@ public class ArtifactPowers : MonoBehaviour
         registry["counter.sleeping_horn"] = sleepingHorn;
         registry["sleeping_horn"] = sleepingHorn;             // id de l'asset
 
-        registry["counter.slam_table"] = slamTable;
-        registry["slamtable"] = slamTable;                   // id de l'asset
+        registry["counter.air_pipe"] = airPipe;
+        registry["air_pipe"] = airPipe;                   // id de l'asset
 
         registry["counter.belltower"] = watchersTower;        // effectKey déjà présent sur l'asset
         registry["watcherstower"] = watchersTower;           // id de l'asset
 
         registry["counter.poison"] = poison;
         registry["questionable_poison"] = poison;            // id de l'asset
+
+        registry["counter.guillotine"] = guillotine;
+        registry["guillotine"] = guillotine;                 // id de l'asset (fallback)
     }
 
     // Normalise un id/effectKey pour la recherche (trim + minuscules).
@@ -130,8 +142,10 @@ public class ArtifactPowers : MonoBehaviour
             return true; // l'artefact quitte bien l'inventaire : l'animation est justifiée
         }
 
-        // Journal du joueur : nom de l'artefact utilisé (le détail de l'effet est ajouté par l'effet lui-même).
-        gm?.JournalPlayerAction($"Utilise « {a.displayName} »");
+        // Journal du joueur : nom de l'artefact (coloré selon sa rareté, comme sur les cartes).
+        // Le DÉTAIL de ce que l'effet a concrètement fait est journalisé par l'effet lui-même,
+        // juste après : on lit donc toujours « Utilise X » puis « X : ce qui s'est passé ».
+        gm?.JournalPlayerAction($"Utilise {GameManager.ArtifactTag(a)}");
 
         // Déclenche l’effet, consomme à la fin
         effect.BeginUse(gm, onConsumed: () =>
