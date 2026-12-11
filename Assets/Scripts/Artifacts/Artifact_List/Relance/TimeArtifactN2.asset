@@ -15,7 +15,7 @@ MonoBehaviour:
   id: time_artifact_niv2
   displayName: Artefact du Temps Niv2
   description: "Permet de relancer son tour (score du tour remis \xE0 z\xE9ro)."
-  icon: {fileID: 6972543987481143088, guid: 8dd69cb39b1903f41b3842db64d13ada, type: 3}
+  icon: {fileID: 21300000, guid: cf3583cc57688424a898d627439446b8, type: 3}
   rarity: 1
   type: 0
   effectKey: restart_turn

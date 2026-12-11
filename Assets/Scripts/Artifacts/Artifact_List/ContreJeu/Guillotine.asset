@@ -15,7 +15,7 @@ MonoBehaviour:
   id: guillotine
   displayName: Guillotine flambant neuve
   description: Annule le score du tour de l'adversaire.
-  icon: {fileID: 6972543987481143088, guid: 8dd69cb39b1903f41b3842db64d13ada, type: 3}
+  icon: {fileID: 357177296778847936, guid: c8ac832ed0b9e814f86b4aee6a198348, type: 3}
   rarity: 3
   type: 4
   effectKey: counter.guillotine

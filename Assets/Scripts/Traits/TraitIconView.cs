@@ -16,6 +16,26 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     // Opacité appliquée à un trait dont l'effet unique a déjà été consommé.
     const float UsedAlpha = 0.45f;
 
+    // Vignette actuellement survolée (null = aucune). Le GameManager s'en sert pour ne pas
+    // afficher la fiche du personnage par-dessus le tooltip d'un trait.
+    public static TraitIconView Hovered { get; private set; }
+
+    // Matériau noir et blanc partagé par toutes les vignettes de traits non activés.
+    static Material grayscaleMaterial;
+    static Material GrayscaleMaterial
+    {
+        get
+        {
+            if (!grayscaleMaterial)
+            {
+                var sh = Shader.Find("UI/Grayscale");
+                if (sh) grayscaleMaterial = new Material(sh) { name = "TraitGrayscale" };
+                else Debug.LogWarning("TraitIconView : shader « UI/Grayscale » introuvable (Assets/Resources/UIGrayscale.shader).");
+            }
+            return grayscaleMaterial;
+        }
+    }
+
     // used : le trait a un effet unique (1×/match) et il a déjà servi. La vignette est
     // atténuée et son titre préfixé de « (utilisé) ».
     // dimmed : le trait n'est PAS ACTIVÉ (palier trop bas) — même atténuation, sans préfixe
@@ -31,7 +51,9 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         // Titre en gras dans le tooltip (cohérent avec les autres survols de traits).
         tipText = string.IsNullOrEmpty(description) ? $"<b>{title}</b>" : $"<b>{title}</b>\n{description}";
 
-        bool faded = used || dimmed;
+        // Trait NON ACTIVÉ : noir et blanc, pleinement opaque (plus de transparence).
+        // Trait UTILISÉ (effet unique consommé) : atténué par transparence, comme avant.
+        bool faded = used && !dimmed;
 
         if (icon)
         {
@@ -39,6 +61,7 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
             icon.enabled = sprite != null;
             icon.preserveAspect = true;
             icon.raycastTarget = true;
+            if (dimmed && sprite != null) icon.material = GrayscaleMaterial;
             if (faded)
             {
                 var c = icon.color;
@@ -55,7 +78,13 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
             {
                 fallbackLabel.text = title;
                 fallbackLabel.raycastTarget = true;
-                if (faded)
+                if (dimmed)
+                {
+                    // Sans icône : texte gris, opaque (même lecture « non activé »).
+                    float g = 0.6f;
+                    fallbackLabel.color = new Color(g, g, g, fallbackLabel.color.a);
+                }
+                else if (faded)
                 {
                     var lc = fallbackLabel.color;
                     lc.a *= UsedAlpha;
@@ -147,6 +176,7 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     public void OnPointerEnter(PointerEventData eventData)
     {
         isHover = true;
+        Hovered = this;
         SetFront(true);
 
         if (tooltip != null && !string.IsNullOrEmpty(tipText))
@@ -165,6 +195,7 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     public void OnPointerExit(PointerEventData eventData)
     {
         isHover = false;
+        if (Hovered == this) Hovered = null;
         SetFront(false);
 
         if (tooltip != null) tooltip.Hide();
@@ -176,6 +207,7 @@ public class TraitIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     // resterait affiché à l'écran indéfiniment. On le masque explicitement ici.
     void OnDisable()
     {
+        if (Hovered == this) Hovered = null;
         if (isHover)
         {
             isHover = false;

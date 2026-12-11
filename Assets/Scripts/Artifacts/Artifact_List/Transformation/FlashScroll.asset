@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: FlashScroll
   m_EditorClassIdentifier: Assembly-CSharp::Artifact
   id: flash_scroll
-  displayName: Parchemin de FLASH
-  description: "Cr\xE9e artificiellement un FLASH en choisissant un d\xE9 \xE0 copier
+  displayName: Parchemin de BRELAN
+  description: "Cr\xE9e artificiellement un BRELAN en choisissant un d\xE9 \xE0 copier
     sur deux autres d\xE9s disponibles"
-  icon: {fileID: 6972543987481143088, guid: 8dd69cb39b1903f41b3842db64d13ada, type: 3}
+  icon: {fileID: 8856038778983471482, guid: 76269d49b1f8ad242bc3fd6293208582, type: 3}
   rarity: 2
   type: 2
   effectKey: transform.flashscroll

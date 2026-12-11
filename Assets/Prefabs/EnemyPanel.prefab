@@ -93,7 +93,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyPanel
   root: {fileID: 3665603476412321208}
-  portrait: {fileID: 0}
   nameText: {fileID: 4384592721139381394}
   descText: {fileID: 6474989434024176444}
   offset: {x: 16, y: -16}

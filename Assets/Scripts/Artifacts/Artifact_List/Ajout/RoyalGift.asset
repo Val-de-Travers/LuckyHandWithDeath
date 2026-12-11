@@ -15,7 +15,7 @@ MonoBehaviour:
   id: royal_gift
   displayName: Cadeau royal
   description: "Ajoute un artefact epic ou l\xE9gendaire dans votre inventaire."
-  icon: {fileID: 6972543987481143088, guid: 8dd69cb39b1903f41b3842db64d13ada, type: 3}
+  icon: {fileID: 8619745791990638962, guid: cafc3f54b76df4f40b9427c675bea90c, type: 3}
   rarity: 3
   type: 1
   effectKey: add.royal_gift

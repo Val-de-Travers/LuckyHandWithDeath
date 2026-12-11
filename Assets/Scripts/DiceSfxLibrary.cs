@@ -60,7 +60,7 @@ public class DiceSfxLibrary : ScriptableObject
     public Entry dropDie;
     [Tooltip("TakeDie — le joueur attrape un dé.")]
     public Entry takeDie;
-    [Tooltip("TakeDice — 2 à 5 dés attrapés d'un coup (sélection automatique : Flash, Full…).")]
+    [Tooltip("TakeDice — 2 à 5 dés attrapés d'un coup (sélection automatique : Brelan, Full…).")]
     public Entry takeDice;
 
     [Header("Jets")]

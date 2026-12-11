@@ -73,10 +73,15 @@ public class Portrait3DRenderer : MonoBehaviour
     public Image slot;
     [Tooltip("Nom de l'objet cherché dans la scène si « Slot » est vide.")]
     public string slotObjectName = "Portrait_P2";
+    [Tooltip("Enfant de Portrait_P2 servant de cadre : le personnage est glissé juste SOUS lui, " +
+             "donc au-dessus du fond (FondCharacter) et encadré par le contour.")]
+    public string frameObjectName = "ContourCharacter";
 
     [Header("Personnage")]
-    [Tooltip("PHASE DE TEST : ce modèle s'affiche pour TOUS les adversaires, quel que soit " +
-             "l'ennemi en face. Le laisser vide pour revenir au portrait 2D d'origine.")]
+    [Tooltip("PHASE DE TEST : modèle affiché à la place du portrait 2D de TOUS les adversaires, " +
+             "mais seulement quand le toggle de dev « Toggle3DCharacter » est coché. Décoché, " +
+             "chaque adversaire garde son portrait dessiné. Dans l'éditeur (hors Play), il reste " +
+             "toujours visible pour régler cadrage et lampes.")]
     public GameObject testCharacter;
     [Tooltip("Animator Controller partagé. Ses états doivent s'appeler Idle, Wait, Roll, Win, " +
              "Lose. Assigné automatiquement au personnage instancié s'il n'en a pas.")]
@@ -210,6 +215,12 @@ public class Portrait3DRenderer : MonoBehaviour
 
     public bool IsShowingCharacter => current != null;
 
+    // Piloté par le toggle de dev « Toggle3DCharacter » (GameManager). En jeu, le Test Character
+    // n'apparaît QUE s'il est coché : sinon il recouvrait le portrait 2D de chaque adversaire.
+    // Hors Play Mode, l'aperçu le montre toujours — c'est là qu'on règle cadrage et lampes.
+    [System.NonSerialized] public bool forceTestCharacter;
+    bool WantsTestCharacter => !Application.isPlaying || forceTestCharacter;
+
     // =============================== CYCLE DE VIE ===============================
     //
     // Tout est monté dans OnEnable et démonté dans OnDisable, et non plus dans Awake/Start.
@@ -224,7 +235,7 @@ public class Portrait3DRenderer : MonoBehaviour
         if (!Application.isPlaying && !previewInEditor) return;
 
         BuildStage();
-        if (testCharacter) SetCharacter(testCharacter);
+        if (testCharacter && WantsTestCharacter) SetCharacter(testCharacter);
     }
 
     void OnDisable()
@@ -294,6 +305,7 @@ public class Portrait3DRenderer : MonoBehaviour
 
         string emplacement = slot ? $"OK ({slot.name})" : $"INTROUVABLE — assigne « Slot », ou vérifie qu'un objet s'appelle « {slotObjectName} »";
         string perso = current ? $"OK ({current.name}, {modelRendererCount} renderer(s), hauteur mesurée {modelHeight:0.###} u)"
+                               : !WantsTestCharacter ? "désactivé — portrait 2D (coche « Toggle3DCharacter »)"
                                : (testCharacter ? "instanciation ÉCHOUÉE" : "AUCUN — renseigne « Test Character »");
         string texture = rt ? $"{rt.width}×{rt.height}" : "NON CRÉÉE (Portrait_P2 a-t-il une taille non nulle ?)";
         string anim = !animator ? "aucun Animator sur le modèle"
@@ -409,6 +421,7 @@ public class Portrait3DRenderer : MonoBehaviour
         var go = new GameObject("Portrait3D", typeof(RectTransform));
         var rrt = (RectTransform)go.transform;
         rrt.SetParent(slot.rectTransform, false);
+        GameManager.PlaceUnderPortraitFrame(rrt, frameObjectName); // fond → personnage → cadre
         rrt.anchorMin = Vector2.zero;      // épouse exactement le cadre du portrait 2D
         rrt.anchorMax = Vector2.one;
         rrt.offsetMin = Vector2.zero;
@@ -447,11 +460,16 @@ public class Portrait3DRenderer : MonoBehaviour
         w = Mathf.Clamp(w, 64, 4096);
         h = Mathf.Clamp(h, 64, 4096);
 
+        int samples = Mathf.Clamp(Mathf.ClosestPowerOfTwo(Mathf.Max(1, msaa)), 1, 8);
+
         // Hystérésis. Un layout qui respire d'un demi-pixel ferait basculer l'arrondi d'une
         // frame à l'autre, donc reconstruirait la texture en boucle : le tremblement serait
         // causé par le correctif lui-même.
+        // L'anti-aliasing est comparé à part : le réglage « Graphismes » peut le changer sans
+        // que la taille bouge, et la texture doit alors être refaite.
         const int seuil = 4;
-        if (rt && Mathf.Abs(rt.width - w) <= seuil && Mathf.Abs(rt.height - h) <= seuil) return;
+        if (rt && rt.antiAliasing == samples
+               && Mathf.Abs(rt.width - w) <= seuil && Mathf.Abs(rt.height - h) <= seuil) return;
 
         if (cam) cam.targetTexture = null;
         if (rt) { rt.Release(); DestroyAnyMode(rt); }
@@ -459,7 +477,7 @@ public class Portrait3DRenderer : MonoBehaviour
         rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32)
         {
             name = "Portrait3D RT",
-            antiAliasing = Mathf.Clamp(Mathf.ClosestPowerOfTwo(Mathf.Max(1, msaa)), 1, 8),
+            antiAliasing = samples,
             filterMode = FilterMode.Bilinear,
             useMipMap = false,
             autoGenerateMips = false,
@@ -579,13 +597,17 @@ public class Portrait3DRenderer : MonoBehaviour
 
     // =============================== PERSONNAGE ===============================
 
-    // Le modèle à afficher. En phase de test, « Test Character » écrase ce qu'on lui passe :
-    // c'est ce qui fait apparaître le même personnage face à tous les adversaires.
-    // (Plus tard : un modèle par ennemi, via un champ dans PalierConfig.EnemyInfo.)
-    public void SetCharacterFor(GameObject perEnemyModel)
+    // Le modèle à afficher : celui de l'adversaire (PalierConfig.EnemyInfo.portraitModel).
+    // Le toggle de dev / le tutoriel imposent « Test Character » à la place.
+    public void SetCharacterFor(GameObject perEnemyModel, RuntimeAnimatorController perEnemyController = null)
     {
-        SetCharacter(testCharacter ? testCharacter : perEnemyModel);
+        bool test = testCharacter && WantsTestCharacter;
+        characterController = test ? null : perEnemyController;
+        SetCharacter(test ? testCharacter : perEnemyModel);
     }
+
+    // Controller propre au modèle courant (vide = « Controller » par défaut).
+    RuntimeAnimatorController characterController;
 
     public void SetCharacter(GameObject source)
     {
@@ -618,8 +640,9 @@ public class Portrait3DRenderer : MonoBehaviour
                 // pousse le transform à chaque frame — dérive lente, ou vibration sur place
                 // quand la courbe de racine oscille.
                 animator.applyRootMotion = false;
-                if (!animator.runtimeAnimatorController && controller)
-                    animator.runtimeAnimatorController = controller;
+                var ctrl = characterController ? characterController : controller;
+                if (!animator.runtimeAnimatorController && ctrl)
+                    animator.runtimeAnimatorController = ctrl;
             }
 
             if (animator && !animator.runtimeAnimatorController && !warnedNoController)

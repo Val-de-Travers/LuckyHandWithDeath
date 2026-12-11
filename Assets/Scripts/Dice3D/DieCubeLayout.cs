@@ -8,7 +8,7 @@ using UnityEngine;
 public class DieCubeLayout
 {
     public string name = "Dé";
-    [Tooltip("Coché pour le dé noir (le SUN y remplace le 3).")]
+    [Tooltip("Coché pour le dé noir (le SOLEIL y remplace le 3).")]
     public bool blackDie = false;
 
     [Tooltip("Face tournée vers le joueur au repos — le 10 sur les relevés.")]
@@ -36,7 +36,7 @@ public class DieCubeLayout
     };
 
     // Sur quelle face se trouve cette valeur ? -1 si le dé ne la porte pas — cas réel :
-    // un artefact (Miroir, Soleil en bouteille) pose un SUN sur un dé blanc, qui n'en a pas.
+    // un artefact (Miroir brisé, Soleil en bouteille) pose un SUN sur un dé blanc, qui n'en a pas.
     public int SlotOf(DieFace value)
     {
         for (int s = 0; s < DieCubeGeometry.SlotCount; s++)

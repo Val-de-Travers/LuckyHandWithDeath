@@ -6,7 +6,6 @@ public class EnemyPanel : MonoBehaviour
 {
     [Header("Refs")]
     public RectTransform root;
-    public Image portrait;
     public TMP_Text nameText;
     public TMP_Text descText;
 
@@ -47,11 +46,6 @@ public class EnemyPanel : MonoBehaviour
     public void Show(PalierConfig.EnemyInfo info, Vector2 screenPos)
     {
         if (!root) return;
-        if (portrait) // image optionnelle dans le prefab
-        {
-            portrait.sprite = (info != null) ? info.icon : null;
-            portrait.enabled = (portrait.sprite != null);
-        }
 
         if (nameText)  nameText.text = info != null ? info.name : "—";
         if (descText)  descText.text = info != null ? (string.IsNullOrEmpty(info.description) ? "…" : info.description) : "";

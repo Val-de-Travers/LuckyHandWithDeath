@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Artifact
   id: BottleSun
   displayName: Soleil en bouteille
-  description: "Permet de jouer un SUN qui s'ajoute au reste des d\xE9s."
-  icon: {fileID: 6972543987481143088, guid: 8dd69cb39b1903f41b3842db64d13ada, type: 3}
+  description: "Permet d'ajouter un SOLEIL en plus qui se lie au reste des d\xE9s."
+  icon: {fileID: 2497155305747286157, guid: bbe94b0bdf302f34091007b7cc1894d4, type: 3}
   rarity: 0
   type: 1
   effectKey: add.bottle_sun

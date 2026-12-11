@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "D\xE9 surprise"
   description: "Lance un d\xE9 ind\xE9pendant qui s'ajoute au total des autres d\xE9s
     si il est gagnant"
-  icon: {fileID: 6972543987481143088, guid: 8dd69cb39b1903f41b3842db64d13ada, type: 3}
+  icon: {fileID: 9173032290910739264, guid: b11bd43169fb1ff4890740f87ca49b0a, type: 3}
   rarity: 0
   type: 1
   effectKey: add.surprise

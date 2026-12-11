@@ -24,8 +24,9 @@ MonoBehaviour:
     probeSamplingDebugMesh: {fileID: 0}
     probeSamplingDebugTexture: {fileID: 0}
     probeVolumeBlendStatesCS: {fileID: 0}
-  m_RendererFeatures: []
-  m_RendererFeatureMap: 
+  m_RendererFeatures:
+  - {fileID: 66294745458572419}
+  m_RendererFeatureMap: 837c8841b886eb00
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
@@ -52,5 +53,22 @@ MonoBehaviour:
   m_DepthAttachmentFormat: 0
   m_DepthTextureFormat: 0
   m_AccurateGbufferNormals: 0
-  m_IntermediateTextureMode: 1
+  m_IntermediateTextureMode: 0
   m_TileOnlyMode: 0
+--- !u!114 &66294745458572419
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b01e46664419f0f45816f46f89d759cf, type: 3}
+  m_Name: Blender Compositing
+  m_EditorClassIdentifier: Assembly-CSharp::BlenderCompositingFeature
+  m_Active: 1
+  shader: {fileID: 4800000, guid: 98243bfa35bc77c45a19cc36d5e3c087, type: 3}
+  keepColorLayers:
+    serializedVersion: 2
+    m_Bits: 768

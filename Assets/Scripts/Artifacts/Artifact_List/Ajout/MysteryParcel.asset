@@ -15,7 +15,7 @@ MonoBehaviour:
   id: mystery_parcel
   displayName: "Myst\xE9rieux colis"
   description: "Ajoute un artefact al\xE9atoire dans votre inventaire."
-  icon: {fileID: 6972543987481143088, guid: 8dd69cb39b1903f41b3842db64d13ada, type: 3}
+  icon: {fileID: -4186476303774971595, guid: bbea87a49c8650f47a3bb79596debb51, type: 3}
   rarity: 2
   type: 1
   effectKey: add.mystery_parcel

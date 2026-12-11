@@ -18,21 +18,18 @@ MonoBehaviour:
     expectedEnemyCount: 3
     enemies:
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 
       afflictionDescription: 
       afflictionKey: 
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 
       afflictionDescription: 
       afflictionKey: 
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 
@@ -43,21 +40,18 @@ MonoBehaviour:
     expectedEnemyCount: 3
     enemies:
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 
       afflictionDescription: 
       afflictionKey: 
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 
       afflictionDescription: 
       afflictionKey: 
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 
@@ -68,21 +62,18 @@ MonoBehaviour:
     expectedEnemyCount: 3
     enemies:
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 
       afflictionDescription: 
       afflictionKey: 
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 
       afflictionDescription: 
       afflictionKey: 
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 
@@ -93,14 +84,12 @@ MonoBehaviour:
     expectedEnemyCount: 2
     enemies:
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 
       afflictionDescription: 
       afflictionKey: 
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 
@@ -111,7 +100,6 @@ MonoBehaviour:
     expectedEnemyCount: 1
     enemies:
     - name: 
-      icon: {fileID: 0}
       portrait: {fileID: 0}
       description: 
       afflictionName: 

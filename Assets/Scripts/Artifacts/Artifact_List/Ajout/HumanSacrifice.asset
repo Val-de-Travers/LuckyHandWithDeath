@@ -15,8 +15,8 @@ MonoBehaviour:
   id: human_sacrifice
   displayName: Sacrifice humain
   description: "Sacrifiez un artefact al\xE9atoire de votre inventaire pour cr\xE9er
-    un flash de 10."
-  icon: {fileID: 6972543987481143088, guid: 8dd69cb39b1903f41b3842db64d13ada, type: 3}
+    un brelan de 10."
+  icon: {fileID: -5634067226841182199, guid: 0d69e5cae9deb8945a5317e41cbb6b86, type: 3}
   rarity: 1
   type: 1
   effectKey: add.human_sacrifice

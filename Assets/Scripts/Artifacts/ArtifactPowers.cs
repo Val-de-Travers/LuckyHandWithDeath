@@ -37,10 +37,10 @@ public class ArtifactPowers : MonoBehaviour
         registry["transform.flashscroll"] = new FlashScrollEffect();
         registry["transform.cosmic_alignment"] = new CosmicAlignmentEffect(); // Alignement cosmique (légendaire)
 
-        var mirror = new MirrorEffect();
-        registry["transform.mirror"] = mirror;
-        registry["add.mirror"] = mirror;   // clé utilisée par l'asset Mirror
-        registry["mirror"] = mirror;       // id de l'asset (fallback)
+        var brokenMirror = new BrokenMirrorEffect();
+        registry["transform.broken_mirror"] = brokenMirror;
+        registry["add.broken_mirror"] = brokenMirror;   // clé utilisée par l'asset BrokenMirror
+        registry["broken_mirror"] = brokenMirror;       // id de l'asset (fallback)
 
         // AJOUT
         registry["add.surprise"] = new SurpriseDieEffect();
@@ -55,14 +55,14 @@ public class ArtifactPowers : MonoBehaviour
         registry["score.marriage_dot"] = new MarriageDotEffect();
         registry["score.entry_ticket"] = new EntryTicketEffect();
         registry["score.cursed_coffin"] = new CursedCoffinEffect();   // Cercueil maudit
-        registry["score.loto_postmortem"] = new LotoPostMortemEffect(); // Loto post mortem (légendaire)
-        registry["meta.concede_no_life"] = new WoodedPathEffect();      // Chemin boisé (légendaire)
+        registry["score.bingo_postmortem"] = new BingoPostMortemEffect(); // Bingo post-mortem (légendaire)
+        registry["meta.concede_no_life"] = new UndertakerKeysEffect();      // Clefs du croquemort (légendaire)
 
         // CONTRE-JEU (jouable uniquement pendant le tour de l'IA)
         // Enregistré à la fois par effectKey ET par id normalisé (les assets ont souvent un effectKey vide).
         var piercedPurse = new PiercedPurseEffect();
         var sleepingHorn = new SleepingHornCounterEffect();
-        var slamTable = new SlamTableEffect();
+        var airPipe = new AirPipeEffect();
         var watchersTower = new WatchersTowerEffect();
         var poison = new QuestionablePoisonCounterEffect();
         var guillotine = new GuillotineCounterEffect();
@@ -73,8 +73,8 @@ public class ArtifactPowers : MonoBehaviour
         registry["counter.sleeping_horn"] = sleepingHorn;
         registry["sleeping_horn"] = sleepingHorn;             // id de l'asset
 
-        registry["counter.slam_table"] = slamTable;
-        registry["slamtable"] = slamTable;                   // id de l'asset
+        registry["counter.air_pipe"] = airPipe;
+        registry["air_pipe"] = airPipe;                   // id de l'asset
 
         registry["counter.belltower"] = watchersTower;        // effectKey déjà présent sur l'asset
         registry["watcherstower"] = watchersTower;           // id de l'asset

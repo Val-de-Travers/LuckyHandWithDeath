@@ -15,7 +15,7 @@ MonoBehaviour:
   id: cursed_coffin
   displayName: Cercueil maudit
   description: Permet de banquer le score actuel mais met fin au tour.
-  icon: {fileID: 6972543987481143088, guid: 8dd69cb39b1903f41b3842db64d13ada, type: 3}
+  icon: {fileID: 3099206716543694656, guid: eeccd910ce60d0949a1e4ef763f9f115, type: 3}
   rarity: 1
   type: 3
   effectKey: score.cursed_coffin

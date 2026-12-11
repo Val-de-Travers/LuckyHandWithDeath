@@ -160,6 +160,19 @@ public class Dice3DRenderer : MonoBehaviour
         public Quaternion tilt = Quaternion.identity;    // inclinaison due au déplacement
         public Vector3 lastPos;
 
+        // ---- Rendu à la demande : état DÉJÀ présent dans la RenderTexture ----
+        // Tant que l'image à produire est celle qui s'y trouve, la caméra reste éteinte.
+        public bool needsRender = true;                  // repeinte forcée (construction, vignette changée)
+        public Quaternion drawnRotation;
+        public Vector3 drawnScale;
+        public Color drawnBackground;
+        public Color drawnBody;
+        public Vector3 drawnLightDir;
+        public float drawnFov;
+        public float drawnFrameHeight;
+        public float drawnShadeMin;
+        public bool drawnVisible;
+
         // ---- Culbute en cours ----
         public int lastMotionTick = -1;
         public bool animating;
@@ -438,6 +451,89 @@ public class Dice3DRenderer : MonoBehaviour
             // Dé remis à zéro en cours de culbute (nouveau tour) : on coupe net, il n'y a
             // plus rien à montrer et l'animation reprendrait au prochain jet.
             if (!rolled && rig.animating) EndMotion(rig);
+
+            // Toujours en dernier : la décision de rendre dépend de tout ce qui précède.
+            UpdateCameraActivity(rig, rolled);
+        }
+    }
+
+    // ---- Rendu à la demande ---------------------------------------------------------------
+    // Un dé posé donne la même image à chaque frame. Laisser sa caméra allumée ferait refaire,
+    // pour rien et pour CHACUN des cinq dés, un rendu complet par frame : culling, passes du
+    // pipeline, résolution de l'anti-aliasing. Or une RenderTexture CONSERVE son contenu quand
+    // la caméra qui la remplit est éteinte — on ne la rallume donc qu'une frame, lorsque l'image
+    // à produire a réellement changé. Même principe que la caméra du portrait adverse, éteinte
+    // dès qu'aucun personnage n'est à l'écran.
+    //
+    // La comparaison porte sur tout ce dont dépend l'image : la rotation et l'écrasement du cube,
+    // le cadrage, l'éclairage et les couleurs (réglables à chaud dans l'Inspector). Les vignettes
+    // repeintes ne se voient pas dans ces valeurs : ces endroits lèvent `needsRender` à la main.
+    void UpdateCameraActivity(Rig rig, bool visible)
+    {
+        Color body = rig.layout.blackDie ? blackBodyColor : bodyColor;
+
+        bool changed = rig.needsRender
+                    || !rig.rt.IsCreated()                  // texture perdue (contexte graphique repris)
+                    || visible != rig.drawnVisible          // dé qui réapparaît : on ne parie pas sur le contenu gardé
+                    || rig.cube.localRotation != rig.drawnRotation
+                    || rig.pivot.localScale != rig.drawnScale
+                    || rig.drawnBackground != backgroundColor
+                    || rig.drawnBody != body
+                    || rig.drawnLightDir != lightDirection
+                    || rig.drawnFov != fieldOfView
+                    || rig.drawnFrameHeight != frameHeight
+                    || rig.drawnShadeMin != shadeMin;
+
+        if (rig.cam.enabled != changed) rig.cam.enabled = changed;
+        if (!changed) return;
+
+        // L'image produite cette frame devient l'état de référence.
+        rig.needsRender = false;
+        rig.drawnVisible = visible;
+        rig.drawnRotation = rig.cube.localRotation;
+        rig.drawnScale = rig.pivot.localScale;
+        rig.drawnBackground = backgroundColor;
+        rig.drawnBody = body;
+        rig.drawnLightDir = lightDirection;
+        rig.drawnFov = fieldOfView;
+        rig.drawnFrameHeight = frameHeight;
+        rig.drawnShadeMin = shadeMin;
+    }
+
+    /// <summary>
+    /// Change la résolution et l'anti-aliasing des RenderTextures des dés, en cours de partie
+    /// (réglage « Graphismes »). Les textures ne sont reconstruites que si l'une des deux valeurs
+    /// change réellement : les recréer pour rien ferait clignoter les dés.
+    /// </summary>
+    public void ApplyRenderTargetSettings(int size, int samples)
+    {
+        size = Mathf.Clamp(size, 64, 2048);   // une RenderTexture n'a pas à être une puissance de deux
+        samples = Mathf.Clamp(Mathf.ClosestPowerOfTwo(Mathf.Max(1, samples)), 1, 8);
+        if (size == renderTextureSize && samples == msaa) return;
+
+        renderTextureSize = size;
+        msaa = samples;
+        if (!built) return;
+
+        for (int i = 0; i < rigs.Count; i++)
+        {
+            var rig = rigs[i];
+            if (rig.cam) rig.cam.targetTexture = null;
+            if (rig.rt) { rig.rt.Release(); Destroy(rig.rt); }
+
+            rig.rt = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32)
+            {
+                name = $"DieRT[{i}]",
+                antiAliasing = samples,
+                filterMode = FilterMode.Bilinear,
+                useMipMap = false,
+                autoGenerateMips = false,
+            };
+            rig.rt.Create();
+
+            if (rig.cam) rig.cam.targetTexture = rig.rt;
+            if (rig.raw) rig.raw.texture = rig.rt;
+            rig.needsRender = true;   // texture neuve, donc vide : il faut la repeindre
         }
     }
 
@@ -591,7 +687,7 @@ public class Dice3DRenderer : MonoBehaviour
             return DieCubeGeometry.FacingRotation(slot);
         }
 
-        // Valeur absente du dé : cas réel, un artefact (Miroir, Soleil en bouteille) pose un
+        // Valeur absente du dé : cas réel, un artefact (Miroir brisé, Soleil en bouteille) pose un
         // SUN sur un dé blanc, qui n'en porte pas. On ne triche que sur la face avant, en y
         // peignant l'image demandée — les voisines restent celles du dé.
         var sprite = SpriteFor(rig.die, face);
@@ -599,6 +695,9 @@ public class Dice3DRenderer : MonoBehaviour
         {
             rig.faceMats[DieCubeGeometry.Front].mainTexture = sprite.texture;
             rig.faceMeshes[DieCubeGeometry.Front].uv = SpriteUV(sprite);
+            // Vignette changée sans que la rotation ne bouge : la comparaison du rendu à la
+            // demande ne pourrait pas le voir.
+            rig.needsRender = true;
         }
         return DieCubeGeometry.FacingRotation(DieCubeGeometry.Front);
     }
@@ -606,7 +705,9 @@ public class Dice3DRenderer : MonoBehaviour
     void RestoreSlotSprite(Rig rig, int slot)
     {
         var sprite = SpriteFor(rig.die, rig.layout.ValueAt(slot));
-        rig.faceMats[slot].mainTexture = sprite ? sprite.texture : null;
+        var texture = sprite ? sprite.texture : null;
+        if (rig.faceMats[slot].mainTexture != texture) rig.needsRender = true;
+        rig.faceMats[slot].mainTexture = texture;
         rig.faceMeshes[slot].uv = SpriteUV(sprite);
     }
 

@@ -38,6 +38,12 @@ public enum TutorialPhaseSetup
 /// <summary>Interrupteur à 3 états pour un réglage optionnel par étape.</summary>
 public enum TutorialToggle { Leave, Show, Hide }
 
+// État d'OUVERTURE (score d'entrée de 35) imposé à l'entrée d'une étape.
+//  Leave     = inchangé (l'état suit le jeu : ouvert dès 35 pts bankés)
+//  NotOpened = phase d'ouverture : il faut 35 pts dans le tour pour banker
+//  Opened    = phase normale : on peut banker n'importe quel score
+public enum TutorialOpening { Leave, NotOpened, Opened }
+
 /// <summary>
 /// Une étape de tutoriel, entièrement éditable dans l'Inspector.
 /// Ajouter une étape = ajouter un élément à la liste de TutorialManager.
@@ -90,6 +96,12 @@ public class TutorialStep
     public TutorialToggle hintBanner = TutorialToggle.Leave;
     [Tooltip("Affichage de tout le contenu de Score pendant l'étape (Leave = inchangé).")]
     public TutorialToggle score = TutorialToggle.Leave;
+    [Tooltip("Phase de score du JOUEUR à l'entrée de l'étape. NotOpened = score d'ouverture " +
+             "(35 pts dans le tour pour banker). Opened = phase normale (tout score se banke). " +
+             "Leave = inchangé.")]
+    public TutorialOpening playerOpening = TutorialOpening.Leave;
+    [Tooltip("Même chose pour l'IA.")]
+    public TutorialOpening aiOpening = TutorialOpening.Leave;
 
     [Header("Dés scriptés (optionnel)")]
     [Tooltip("Faces forcées au prochain jet, dans l'ordre des dés (vide = aléatoire).")]
@@ -104,6 +116,12 @@ public class TutorialStep
     [Tooltip("Coché : l'inventaire (bouton + panneau) est utilisable — remonté au-dessus du voile.")]
     public bool allowInventory = false;
 
+    [Header("Fin du tutoriel")]
+    [Tooltip("Coché : en quittant cette étape (clic sur la boîte, action réussie ou délai écoulé), " +
+             "le tutoriel se termine et le jeu retourne au menu principal. À cocher sur la " +
+             "dernière étape.")]
+    public bool returnToMenu = false;
+
     [Header("Événements (câblables dans l'Inspector)")]
     public UnityEvent onEnter;
     public UnityEvent onExit;
@@ -113,12 +131,24 @@ public class TutorialStep
 /// Séquenceur de tutoriel : joue une partie scriptée en affichant des fenêtres de
 /// dialogue, en bloquant les actions non pertinentes et en guidant le joueur.
 ///
-/// Utilisation : poser ce composant dans la scène du tutoriel, remplir la liste
-/// <see cref="steps"/>. La boîte de dialogue est générée automatiquement si aucune
-/// référence d'UI n'est fournie — rien d'autre à câbler pour démarrer.
+/// Utilisation : ce composant vit dans la scène de jeu (SampleScene) et ne s'active que
+/// lorsque le tutoriel est demandé (bouton Tutorial du menu → TutorialScene.Requested).
+/// Remplir la liste <see cref="steps"/>. La boîte de dialogue est générée automatiquement
+/// si aucune référence d'UI n'est fournie.
+///
+/// Ordre d'exécution très prioritaire : son Awake doit passer AVANT celui des autres scripts
+/// (tooltip, inventaire…) et avant le Start du GameManager.
 /// </summary>
+[DefaultExecutionOrder(-1000)]
 public class TutorialManager : MonoBehaviour
 {
+    // Champ toujours sérialisé (pas de #if autour : la disposition des données doit rester
+    // identique entre éditeur et build) ; seul son EFFET est limité à l'éditeur, dans Awake.
+    [Header("Test (éditeur uniquement)")]
+    [Tooltip("Coché : appuyer sur Play directement dans la scène de jeu lance le tutoriel, " +
+             "sans passer par le menu. Sans effet dans un build.")]
+    public bool testInEditor = false;
+
     [Header("Références")]
     [Tooltip("Laisser vide : trouvé automatiquement dans la scène.")]
     public GameManager game;
@@ -156,6 +186,19 @@ public class TutorialManager : MonoBehaviour
     public Color textColor = Color.white;
     public Color highlightColor = new(1f, 0.86f, 0.25f, 0.28f);
     public int sortingOrder = 5000;
+    [Tooltip("Écart (px, référence 1920×1080) entre le bas de l'écran et la boîte de dialogue " +
+             "en position Bottom.")]
+    public float bottomMargin = 12f;
+    [Tooltip("Taille (px, référence 1920×1080) de la boîte en position Center.")]
+    public Vector2 dialogueSize = new(960f, 240f);
+    [Tooltip("Taille de la boîte en position BOTTOM : bandeau large et peu haut, comme en Top. " +
+             "Si le texte ne tient pas, la boîte grandit en hauteur.")]
+    public Vector2 bottomDialogueSize = new(1600f, 170f);
+    [Tooltip("Taille de la boîte en position TOP : plus large et moins haute, pour ne pas " +
+             "recouvrir la zone de dépôt des dés. Si le texte ne tient pas, la boîte grandit en hauteur.")]
+    public Vector2 topDialogueSize = new(1600f, 170f);
+    [Tooltip("Écart (px) entre le haut de l'écran et la boîte en position Top.")]
+    public float topMargin = 12f;
 
     int index = -1;
     bool running;
@@ -185,6 +228,18 @@ public class TutorialManager : MonoBehaviour
 
     void Awake()
     {
+#if UNITY_EDITOR
+        // Test direct : Play sur la scène de jeu dans l'éditeur lance le tuto si coché.
+        if (testInEditor) TutorialScene.Requested = true;
+#endif
+        // Le TutorialManager vit dans la scène de jeu : hors tutoriel, il s'efface sans rien
+        // toucher (la partie normale démarre comme d'habitude).
+        if (!TutorialScene.Requested)
+        {
+            gameObject.SetActive(false);
+            return;
+        }
+
         // Doit s'exécuter avant le Start() de GameManager (tous les Awake précèdent les Start)
         // pour empêcher le lancement automatique d'une partie : le tutoriel pilote les phases.
         if (!game) game = FindAnyObjectByType<GameManager>(FindObjectsInactive.Include);
@@ -196,6 +251,7 @@ public class TutorialManager : MonoBehaviour
         if (!game) game = FindAnyObjectByType<GameManager>(FindObjectsInactive.Include);
         EnsureEventSystem();
         BuildUiIfNeeded();
+        MatchGameCanvasSpace();
         ApplyFonts();
         EnsurePanelClickable();
 
@@ -239,6 +295,7 @@ public class TutorialManager : MonoBehaviour
         var leaving = Current;
         if (leaving != null) leaving.onExit?.Invoke();
 
+        if (leaving != null && leaving.returnToMenu) { ReturnToMenu(); return; }
         if (index + 1 >= steps.Count) { Finish(); return; }
         ShowStep(index + 1);
     }
@@ -259,6 +316,13 @@ public class TutorialManager : MonoBehaviour
             // Faces forcées AVANT la mise en phase : une phase qui lance (SelectDice) doit les utiliser.
             if (step.forceNextRoll != null && step.forceNextRoll.Count > 0)
                 game.Tutorial_ForceNextRoll(step.forceNextRoll.ToArray());
+
+            // Phase d'ouverture ou phase normale, AVANT la mise en phase : un jet scripté doit
+            // déjà connaître la règle de bank applicable.
+            if (step.playerOpening != TutorialOpening.Leave)
+                game.Tutorial_SetOpened(player: true, step.playerOpening == TutorialOpening.Opened);
+            if (step.aiOpening != TutorialOpening.Leave)
+                game.Tutorial_SetOpened(player: false, step.aiOpening == TutorialOpening.Opened);
 
             ApplyPhaseSetup(step);
 
@@ -314,6 +378,25 @@ public class TutorialManager : MonoBehaviour
         // Recalcule l'état des boutons pour la nouvelle étape : réactive ceux qui
         // redeviennent autorisés (le filtre du jeu ne fait, lui, que désactiver).
         if (game) game.Tutorial_RefreshButtons();
+    }
+
+    /// <summary>
+    /// Termine le tutoriel et retourne au menu principal. Appelé par l'option « Return To Menu »
+    /// d'une étape ; public pour pouvoir aussi le brancher sur un On Enter / On Exit ou un bouton.
+    /// </summary>
+    public void ReturnToMenu()
+    {
+        Finish();
+        if (game)
+        {
+            // Même sortie que « Quitter » du menu Échap : rétablit le temps, efface la demande
+            // de tutoriel et charge la scène de menu configurée sur le GameManager.
+            game.OnPressEscQuit();
+            return;
+        }
+        Time.timeScale = 1f;
+        TutorialScene.Requested = false;
+        UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu3D");
     }
 
     void Finish()
@@ -374,14 +457,14 @@ public class TutorialManager : MonoBehaviour
         if (game) game.Tutorial_SetScoreVisible(visible);
     }
 
-    // Colorise les mots FLASH / CLAUSE / FULL avec le code couleur partagé (GameColors).
+    // Colorise les mots BRELAN / CONFIRMATION / FULL avec le code couleur partagé (GameColors).
     static string Colorize(string s)
     {
         if (string.IsNullOrEmpty(s)) return s;
-        s = System.Text.RegularExpressions.Regex.Replace(s, @"\bFLASH\b",
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\bBRELANS?\b",
             m => $"<color=#{GameColors.FlashHex}>{m.Value}</color>",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        s = System.Text.RegularExpressions.Regex.Replace(s, @"\bCLAUSE\b",
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\bCONFIRMATIONS?\b",
             m => $"<color=#{GameColors.ClauseHex}>{m.Value}</color>",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         s = System.Text.RegularExpressions.Regex.Replace(s, @"\bFULL\b",
@@ -465,6 +548,20 @@ public class TutorialManager : MonoBehaviour
     void EnsurePanelClickable()
     {
         if (!dialoguePanel) return;
+
+        // La boîte de dialogue a son PROPRE ordre de tri, au-dessus des éléments "keep bright"
+        // (+1) et du cadre de surbrillance (+2) : sans ça elle héritait de l'ordre du voile
+        // (+0) et un bouton remonté passait par-dessus. Inventaire (30000) et tooltip (32000)
+        // restent au-dessus d'elle.
+        var panelCanvas = dialoguePanel.GetComponent<Canvas>();
+        if (!panelCanvas) panelCanvas = dialoguePanel.gameObject.AddComponent<Canvas>();
+        panelCanvas.overrideSorting = true;
+        if (dialogueCanvas) panelCanvas.sortingLayerID = dialogueCanvas.sortingLayerID;
+        panelCanvas.sortingOrder = sortingOrder + 3;
+        // Un Canvas imbriqué a besoin de son propre raycaster pour rester cliquable.
+        if (!dialoguePanel.GetComponent<GraphicRaycaster>())
+            dialoguePanel.gameObject.AddComponent<GraphicRaycaster>();
+
         var btn = dialoguePanel.GetComponent<Button>();
         if (!btn) btn = dialoguePanel.gameObject.AddComponent<Button>();
         btn.transition = Selectable.Transition.None;
@@ -584,10 +681,27 @@ public class TutorialManager : MonoBehaviour
             case TutorialDialoguePosition.Center:
                 anchor = new Vector2(0.5f, 0.5f); pivot = new Vector2(0.5f, 0.5f); offset = Vector2.zero; break;
             case TutorialDialoguePosition.Bottom:
-                anchor = new Vector2(0.5f, 0f); pivot = new Vector2(0.5f, 0f); offset = new Vector2(0f, 140f); break;
+                anchor = new Vector2(0.5f, 0f); pivot = new Vector2(0.5f, 0f); offset = new Vector2(0f, bottomMargin); break;
             default: // Top
-                anchor = new Vector2(0.5f, 1f); pivot = new Vector2(0.5f, 1f); offset = new Vector2(0f, -40f); break;
+                anchor = new Vector2(0.5f, 1f); pivot = new Vector2(0.5f, 1f); offset = new Vector2(0f, -topMargin); break;
         }
+        // Top et Bottom : format bandeau (large, peu haut) pour laisser libre la zone de dépôt des dés.
+        var size = pos switch
+        {
+            TutorialDialoguePosition.Top => topDialogueSize,
+            TutorialDialoguePosition.Bottom => bottomDialogueSize,
+            _ => dialogueSize,
+        };
+        // La typo garde TOUJOURS sa taille (identique dans les trois positions) : si le texte
+        // ne tient pas dans le bandeau, c'est la boîte qui grandit en hauteur, pas le texte qui
+        // rétrécit. Marges du corps : 64 px en haut (titre), 40 px en bas (invite).
+        if (bodyLabel && !string.IsNullOrEmpty(bodyLabel.text))
+        {
+            float bodyWidth = Mathf.Max(50f, size.x - 48f);
+            float needed = bodyLabel.GetPreferredValues(bodyLabel.text, bodyWidth, 0f).y + 64f + 40f + 8f;
+            size.y = Mathf.Max(size.y, needed);
+        }
+        dialoguePanel.sizeDelta = size;
         dialoguePanel.anchorMin = dialoguePanel.anchorMax = anchor;
         dialoguePanel.pivot = pivot;
         dialoguePanel.anchoredPosition = offset;
@@ -654,7 +768,7 @@ public class TutorialManager : MonoBehaviour
 
         // ---------- 1) Les dés et les combinaisons ----------
         s.Add(Step("Bienvenue",
-            "Bienvenue dans Cosmic Wimpout ! Ce tutoriel t'explique le jeu pas à pas. " +
+            "Bienvenue dans LUCKY HANDS WITH DEATH ! Ce tutoriel t'explique le jeu pas à pas. " +
             "Clique n'importe où pour passer à l'étape suivante."));
         s.Add(Step("Les dés",
             "Le jeu se joue avec des dés spéciaux. Leurs faces valent 2, 3, 4, 5, 6, 10 et le Soleil (☀). " +
@@ -663,8 +777,8 @@ public class TutorialManager : MonoBehaviour
             "Le 5 rapporte 5 points, le 10 en rapporte 10, et le Soleil est la face la plus précieuse. " +
             "Les autres faces ne marquent que si elles forment une combinaison."));
         s.Add(Step("Les combinaisons",
-            "Trois faces identiques forment un FLASH : une combinaison qui rapporte gros. " +
-            "Nous verrons les Flash, la Clause et le Full en jouant."));
+            "Trois faces identiques forment un BRELAN : une combinaison qui rapporte gros. " +
+            "Nous verrons les Brelans, la Confirmation et le Full en jouant."));
 
         // ---------- 2) Le déroulement d'un tour ----------
         s.Add(Step("Ton tour",
@@ -686,8 +800,8 @@ public class TutorialManager : MonoBehaviour
         s.Add(Step("Le risque",
             "Si une relance ne produit aucune face qui marque, tu perds tous les points non banqués du tour. " +
             "Savoir s'arrêter à temps est le cœur du jeu."));
-        s.Add(Step("La Clause",
-            "La Clause est une règle spéciale liée aux Flash : garde un œil sur les messages en jeu, " +
+        s.Add(Step("La Confirmation",
+            "La Confirmation est une règle spéciale liée aux Brelans : garde un œil sur les messages en jeu, " +
             "ils t'indiquent quand elle s'applique."));
 
         // ---------- 3) La campagne ----------
@@ -721,6 +835,53 @@ public class TutorialManager : MonoBehaviour
 #else
         es.AddComponent<StandaloneInputModule>();
 #endif
+    }
+
+    // Le voile doit vivre dans le MÊME espace de rendu que le Canvas du jeu, sinon le "keep
+    // bright" ne peut pas passer devant lui :
+    //  · un Canvas ScreenSpaceOverlay est dessiné APRÈS toutes les caméras ;
+    //  · le Canvas du jeu est en ScreenSpaceCamera (nécessaire aux dés et portraits 3D), donc
+    //    tout ce qu'il contient — même un sous-Canvas trié à 5001 — passait SOUS un voile en
+    //    Overlay, et restait grisé.
+    // En plaçant le voile sur la même caméra, l'ordre de tri (voile 5000 < keep bright 5001
+    // < surbrillance 5002 < inventaire 30000 < tooltip 32000) redevient le seul juge.
+    void MatchGameCanvasSpace()
+    {
+        if (!dialogueCanvas) return;
+        var host = FindGameCanvas();
+        if (!host || host.renderMode != RenderMode.ScreenSpaceCamera || !host.worldCamera) return;
+
+        dialogueCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+        dialogueCanvas.worldCamera = host.worldCamera;
+        dialogueCanvas.planeDistance = host.planeDistance;
+        dialogueCanvas.sortingLayerID = host.sortingLayerID;
+        dialogueCanvas.sortingOrder = sortingOrder;
+    }
+
+    // Canvas racine qui porte l'UI du jeu : celui des éléments ciblés par les étapes, à défaut
+    // le premier Canvas racine en ScreenSpaceCamera de la scène.
+    Canvas FindGameCanvas()
+    {
+        foreach (var s in steps)
+        {
+            if (s == null) continue;
+            if (s.highlightTarget)
+            {
+                var c = s.highlightTarget.GetComponentInParent<Canvas>(true);
+                if (c) return c.rootCanvas;
+            }
+            if (s.keepBright != null)
+                foreach (var t in s.keepBright)
+                {
+                    if (!t) continue;
+                    var c = t.GetComponentInParent<Canvas>(true);
+                    if (c) return c.rootCanvas;
+                }
+        }
+        foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            if (c.isRootCanvas && c != dialogueCanvas && c.renderMode == RenderMode.ScreenSpaceCamera)
+                return c;
+        return null;
     }
 
     void BuildUiIfNeeded()
@@ -782,6 +943,8 @@ public class TutorialManager : MonoBehaviour
         var brt = (RectTransform)bodyLabel.transform;
         brt.anchorMin = new Vector2(0, 0); brt.anchorMax = new Vector2(1, 1);
         brt.offsetMin = new Vector2(24, 40); brt.offsetMax = new Vector2(-24, -64);
+        // Taille fixe : la boîte s'adapte au texte (voir PositionDialogue), jamais l'inverse.
+        bodyLabel.enableAutoSizing = false;
 
         // Invite : coin inférieur droit.
         continueHint = MakeText(panelGo.transform, "Hint", 20, FontStyles.Italic, TextAlignmentOptions.BottomRight);

@@ -19,13 +19,12 @@ public class GameManager : MonoBehaviour
     public TMP_Text palierHudText;              // "Palier 2/5"
     public TMP_Text tourHudText;                // "Adversaire 1/3"
     public TMP_Text defeatsHudText;             // "Défaites 1/3"
-    public Image[] enemyHudSlots;               // 3 vignettes (courant + 2 suivants)
 
     // État campagne
     int palierIndex = 0;
     int enemyIndex = 0;
     int defeatsCount = 0;
-    // Chemin boisé : le prochain match perdu est concédé SANS perte de vie (une seule fois).
+    // Clefs du croquemort : le prochain match perdu est concédé SANS perte de vie (une seule fois).
     bool concedeNoLifeLoss = false;
     bool awaitingNextMatch = false;             // devient true UNIQUEMENT dans EndMatch
     string lastMatchWinner = "";
@@ -122,17 +121,17 @@ public class GameManager : MonoBehaviour
     [Tooltip("SECOURS UNIQUEMENT : taille de la zone fabriquée quand aucune n'est assignée.")]
     public Vector2 autoDropZoneSize = new Vector2(660f, 118f);
     [Tooltip("Décalage (s) entre l'envol de deux dés quand le jeu en sélectionne plusieurs d'un " +
-             "coup (Flash) : les dés partent en cascade au lieu de bouger d'un bloc.")]
+             "coup (Brelan) : les dés partent en cascade au lieu de bouger d'un bloc.")]
     public float diceFlightStagger = 0.06f;
     [Tooltip("Temps (s) laissé aux dés pour se reposer avant qu'une sélection AUTOMATIQUE " +
-             "(Flash, dés marquants de l'IA) ne les envoie dans la zone. Le décompte ne " +
+             "(Brelan, dés marquants de l'IA) ne les envoie dans la zone. Le décompte ne " +
              "commence qu'une fois la culbute du jet terminée : sans lui, les dés partent " +
              "alors qu'ils tournent encore. Les dés que le joueur glisse lui-même ne sont " +
              "jamais retardés.")]
     public float diceSettleBeforeZone = 1f;
 
-    [Tooltip("Temps retiré à ce repos pour les dés d'un FLASH : le trio rejoint la zone plus " +
-             "vite que des dés marquants ordinaires. Un Flash est un coup d'éclat, il n'a pas " +
+    [Tooltip("Temps retiré à ce repos pour les dés d'un BRELAN : le trio rejoint la zone plus " +
+             "vite que des dés marquants ordinaires. Un Brelan est un coup d'éclat, il n'a pas " +
              "à attendre autant que la sélection courante.")]
     public float flashSettleCut = 0.5f;
 
@@ -202,11 +201,51 @@ public class GameManager : MonoBehaviour
         if (faces != null) tutorialNextRollFaces.AddRange(faces);
     }
 
+    // Répartit les faces forcées du tuto sur les dés relancés : dans l'ordre, SAUF le SUN, qui
+    // n'existe que sur le dé noir (isSunDie). Un SUN tombé sur un dé blanc est échangé avec la
+    // face prévue pour le dé noir. Renvoie index du dé → face (dés absents = jet aléatoire).
+    Dictionary<int, DieFace> TutorialForcedFacesFor(IList<int> rolled)
+    {
+        var map = new Dictionary<int, DieFace>();
+        int n = Mathf.Min(rolled.Count, tutorialNextRollFaces.Count);
+        for (int k = 0; k < n; k++) map[rolled[k]] = tutorialNextRollFaces[k];
+        if (map.Count == 0) return map;
+
+        int sunIdx = -1;
+        foreach (var i in rolled) if (dice[i] != null && dice[i].isSunDie) { sunIdx = i; break; }
+
+        foreach (var i in map.Keys.ToList())
+        {
+            if (map[i] != DieFace.Sun || i == sunIdx) continue;
+            if (sunIdx < 0 || (map.TryGetValue(sunIdx, out var onBlack) && onBlack == DieFace.Sun))
+            {
+                // Le dé noir n'est pas relancé (ou porte déjà le SUN) : un dé blanc ne peut pas
+                // montrer de SUN. On le remplace par un 10 et on signale l'erreur de config.
+                Debug.LogWarning("[Tutoriel] Force Next Roll : SUN demandé alors que le dé noir n'est pas relancé (ou déjà SUN). Remplacé par un 10.");
+                map[i] = DieFace.Ten;
+                continue;
+            }
+            if (map.TryGetValue(sunIdx, out var other)) map[i] = other; // échange
+            else map.Remove(i);                                         // ce dé blanc sera aléatoire
+            map[sunIdx] = DieFace.Sun;
+        }
+        return map;
+    }
+
     // Recalcule l'état "interactable" des boutons d'action. Le tutoriel l'appelle à
     // chaque étape : sans ça, un bouton désactivé par le filtre resterait grisé même
     // une fois l'action ré-autorisée (ApplyButtonsState n'est sinon rappelé que sur
     // changement d'état de jeu).
     public void Tutorial_RefreshButtons() => ApplyButtonsState();
+
+    // Tutoriel : impose la phase de score d'un camp. false = phase d'OUVERTURE (35 pts dans le
+    // tour exigés pour banker), true = phase NORMALE (déjà ouvert).
+    public void Tutorial_SetOpened(bool player, bool opened)
+    {
+        if (player) playerOpened = opened; else aiOpened = opened;
+        UpdateUI();
+        ApplyButtonsState();
+    }
 
     // Tutoriel : mode actif → le jeu ne démarre PAS de partie tout seul.
     [System.NonSerialized] public bool tutorialMode = false;
@@ -270,6 +309,11 @@ public class GameManager : MonoBehaviour
         HideDice(false);
         Tutorial_ShowScore();
 
+        // Comme un vrai jet IA (ResolveAIRoll) : les dés sortis en fin de tour reviennent sur la
+        // table, et le portrait adverse joue son geste. Sans ça ils restaient hors écran.
+        portrait3D?.Play(PortraitState.Roll);
+        BringDiceOnstage();
+
         // Dés à (re)lancer : les non verrouillés ; si tous verrouillés (hot-dice) → tous.
         var toRoll = new List<int>();
         for (int i = 0; i < dice.Count; i++)
@@ -283,10 +327,10 @@ public class GameManager : MonoBehaviour
         }
 
         // Lance avec les faces forcées (sinon aléatoire).
-        int tf = 0;
+        var forced = TutorialForcedFacesFor(toRoll);
         foreach (var idx in toRoll)
         {
-            if (tf < tutorialNextRollFaces.Count) { dice[idx].SetFace(tutorialNextRollFaces[tf++], asRoll: true); DiceSfx.NotifyRoll(); }
+            if (forced.TryGetValue(idx, out var ff)) { dice[idx].SetFace(ff, asRoll: true); DiceSfx.NotifyRoll(); }
             else dice[idx].Roll();
         }
         tutorialNextRollFaces.Clear();
@@ -306,7 +350,7 @@ public class GameManager : MonoBehaviour
             if (wimpoutIfNothing)
             {
                 turnScore = 0;
-                JournalAI("Wimpout : aucun dé marquant — tour perdu !");
+                JournalAI("Tour Perdu : aucun dé marquant !");
                 SetPhase(Phase.AITurnWaitEnd);
             }
             return;
@@ -317,7 +361,7 @@ public class GameManager : MonoBehaviour
             foreach (var i in eval.flashLockIndices) { dice[i].SetLocked(true); frozenLocks.Add(i); flashVisualIndices.Add(i); }
             turnScore += eval.pointsGained;
             // Ligne dédiée au FLASH (le mot est colorisé par le journal).
-            JournalAI($"{DieTag(eval.flashFace)} FLASH (+{eval.pointsGained} pts)");
+            JournalAI($"{DieTag(eval.flashFace)} BRELAN (+{eval.pointsGained} pts)");
             // Puis chaque dé marquant restant, une ligne chacun (comme un dé sélectionné à part).
             var remaining = rolled.Where(i => !eval.flashLockIndices.Contains(i)).ToList();
             var eval2 = EvaluateRoll(remaining, scoreSingles: true);
@@ -350,15 +394,17 @@ public class GameManager : MonoBehaviour
         if (currentTurn != Turn.AI) StartNewTurn(Turn.AI);
         HideDice(false);
         Tutorial_ShowScore();
+        portrait3D?.Play(PortraitState.Roll);
+        BringDiceOnstage(); // dés sortis en fin de tour : retour sur la table
 
         // Jet IA avec faces forcées → doit créer un FLASH.
         foreach (var d in dice) if (d != null) d.SetLocked(false);
         frozenLocks.Clear(); flashVisualIndices.Clear();
         var toRoll = Enumerable.Range(0, dice.Count).ToList();
-        int tf = 0;
+        var forced = TutorialForcedFacesFor(toRoll);
         foreach (var idx in toRoll)
         {
-            if (tf < tutorialNextRollFaces.Count) { dice[idx].SetFace(tutorialNextRollFaces[tf++], asRoll: true); DiceSfx.NotifyRoll(); }
+            if (forced.TryGetValue(idx, out var ff)) { dice[idx].SetFace(ff, asRoll: true); DiceSfx.NotifyRoll(); }
             else dice[idx].Roll();
         }
         tutorialNextRollFaces.Clear();
@@ -372,7 +418,7 @@ public class GameManager : MonoBehaviour
             turnScore += eval.pointsGained;
             currentFlashFace = eval.flashFace;
             aiFlashIndices.AddRange(eval.flashLockIndices);
-            JournalAI($"{DieTag(eval.flashFace)} FLASH (+{eval.pointsGained} pts)");
+            JournalAI($"{DieTag(eval.flashFace)} BRELAN (+{eval.pointsGained} pts)");
         }
         UpdateUI();
 
@@ -405,7 +451,7 @@ public class GameManager : MonoBehaviour
         else EnterArtifactPick(3, null, selectable);
     }
 
-    // Choix d'artefacts IMPOSÉS (par id, effectKey ou nom affiché). Ex : "cheaters_bone", "mirror".
+    // Choix d'artefacts IMPOSÉS (par id, effectKey ou nom affiché). Ex : "cheaters_bone", "broken_mirror".
     public void Tutorial_EnterArtifactPickByIds(params string[] ids)
     {
         tutorialInert = false;
@@ -418,15 +464,15 @@ public class GameManager : MonoBehaviour
     public void Tutorial_FillJournalsDemo()
     {
         ClearJournals();
-        JournalPlayer($"{DieTag(DieFace.Ten)} FLASH (+100 pts)");
+        JournalPlayer($"{DieTag(DieFace.Ten)} BRELAN (+100 pts)");
         JournalPlayer($"{DieTag(DieFace.Five)} (+5 pts)");
         JournalPlayer($"{DieTag(DieFace.Sun)} (+10 pts)");
-        JournalPlayer("CLAUSE réussie");
+        JournalPlayer("CONFIRMATION réussie");
         JournalPlayer("Banque 120 pts (total 120 pts)");
 
         JournalAI($"{DieTag(DieFace.Ten)} (+10 pts)");
         JournalAI($"{DieTag(DieFace.Five)} (+5 pts)");
-        JournalAI("Wimpout : aucun dé marquant — tour perdu !");
+        JournalAI("Tour Perdu : aucun dé marquant !");
         JournalAI($"{DieTag(DieFace.Six)} FULL (victoire !)");
     }
 
@@ -583,6 +629,7 @@ public class GameManager : MonoBehaviour
     public void Tutorial_ShowDiceFaces(params DieFace[] faces)
     {
         if (dice == null) return;
+        BringDiceOnstage(); // des dés restés hors écran ne montreraient rien
         int n = (faces != null) ? Mathf.Min(faces.Length, dice.Count) : 0;
         for (int i = 0; i < dice.Count; i++)
         {
@@ -637,8 +684,14 @@ public class GameManager : MonoBehaviour
     public Button escResumeButton;
     [Tooltip("QuitButton : quitte la partie en cours et revient au menu principal.")]
     public Button escQuitButton;
+    [Tooltip("OptionsButton : ouvre le panneau des réglages (le même que celui du menu principal, " +
+             "partagé en prefab). Laisser vide pour le retrouver par son nom dans « Esc ».")]
+    public Button escOptionsButton;
+    [Tooltip("Panneau des réglages (prefab SettingsPanel, avec son MenuUI). Laisser vide : retrouvé " +
+             "dans la scène. Posé par Tools/Options/Partager le panneau Options avec la scène de jeu.")]
+    public MenuUI gameSettings;
     [Tooltip("Nom de la scène du menu principal, chargée par QuitButton.")]
-    public string menuSceneName = "MainMenu";
+    public string menuSceneName = "MainMenu3D";
     [Tooltip("Met le jeu en pause (Time.timeScale = 0) tant que le panneau est ouvert : sans " +
              "cela l'adversaire continuerait de jouer derrière le menu.")]
     public bool escPausesGame = true;
@@ -713,7 +766,7 @@ public class GameManager : MonoBehaviour
     // courant (une ligne par action). Le journal d'un camp est remis à zéro au début de
     // SON tour, puis il se remplit au fil des actions ; il reste ensuite affiché tel quel
     // jusqu'au tour suivant de ce même camp.
-    static string FaceLabel(DieFace f) => f == DieFace.Sun ? "SUN" : ((int)f).ToString();
+    static string FaceLabel(DieFace f) => f == DieFace.Sun ? "SOLEIL" : ((int)f).ToString();
 
     [Header("Journaux — image du dé (optionnel)")]
     [Tooltip("Sprite Asset TMP contenant les faces de dé (sprites nommés die_2 … die_10, die_sun). " +
@@ -767,7 +820,7 @@ public class GameManager : MonoBehaviour
         {
             string key = m.Groups[1].Value;
             if (useSprites) return BuildDieSpriteTag(key);
-            return key == "sun" ? "SUN" : key;   // repli texte si aucun Sprite Asset
+            return key == "sun" ? "SOLEIL" : key;   // repli texte si aucun Sprite Asset
         });
     }
 
@@ -847,11 +900,11 @@ public class GameManager : MonoBehaviour
     }
 
     static readonly System.Text.RegularExpressions.Regex RxJournalFlash =
-        new System.Text.RegularExpressions.Regex(@"\bflashs?\b",
+        new System.Text.RegularExpressions.Regex(@"\bbrelans?\b",
             System.Text.RegularExpressions.RegexOptions.Compiled |
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     static readonly System.Text.RegularExpressions.Regex RxJournalClause =
-        new System.Text.RegularExpressions.Regex(@"\bclauses?\b",
+        new System.Text.RegularExpressions.Regex(@"\bconfirmations?\b",
             System.Text.RegularExpressions.RegexOptions.Compiled |
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     static readonly System.Text.RegularExpressions.Regex RxJournalFull =
@@ -879,7 +932,7 @@ public class GameManager : MonoBehaviour
         {
             string key = m.Groups[1].Value;
             if (useSprites) return BuildDieSpriteTag(key);
-            return key == "sun" ? "SUN" : key; // repli texte
+            return key == "sun" ? "SOLEIL" : key; // repli texte
         });
 
         // ToUpperInvariant conserve le pluriel éventuel (Flashs → FLASHS).
@@ -1279,7 +1332,8 @@ public class GameManager : MonoBehaviour
         {
             foreach (var tr in root.GetComponentsInChildren<Transform>(true))
             {
-                if (!tr || !tr.name.StartsWith("Dev")) continue;
+                // Préfixe « Dev », plus les outils de dev qui ne le portent pas.
+                if (!tr || !(tr.name.StartsWith("Dev") || tr.name == "Toggle3DCharacter")) continue;
                 if (devMasterToggle &&
                     (tr.gameObject == devMasterToggle.gameObject ||
                      tr.IsChildOf(devMasterToggle.transform) ||
@@ -1413,6 +1467,31 @@ public class GameManager : MonoBehaviour
     public Button devSkipArtifactPickButton;       // "Skip"
     public Button devDestroyCurrentArtifactButton; // "Destroy current"
 
+    [Header("Phase d'artefact : PASSER / DETRUIRE / RELANCE")]
+    [Tooltip("PASSER : quitte la phase d'artefact sans rien prendre. Laisser vide : créé " +
+             "automatiquement à la place de ROLL, avec son style.")]
+    public Button artifactPassButton;
+    [Tooltip("DETRUIRE : détruit un artefact de l'inventaire (confirmé en glissant sa carte sur " +
+             "la table). Laisser vide : créé automatiquement à la place de BANK.")]
+    public Button artifactDestroyButton;
+    [Tooltip("RELANCE : sacrifie un artefact de l'inventaire pour relancer le choix (confirmé en " +
+             "glissant sa carte sur la table). Laisser vide : créé automatiquement à la place de NEXT.")]
+    public Button artifactRerollButton;
+    [Tooltip("Consigne affichée après un appui sur DETRUIRE.")]
+    public string pickDestroyConfirmMessage =
+        "DETRUIRE : glisse l'artefact à détruire sur la table pour confirmer — ou appuie à nouveau sur DETRUIRE pour annuler.";
+    [Tooltip("Consigne affichée après un appui sur RELANCE.")]
+    public string pickRerollConfirmMessage =
+        "RELANCE : glisse l'artefact à sacrifier sur la table pour relancer le choix — ou appuie à nouveau sur RELANCE pour annuler.";
+    [Tooltip("Durée (s) d'affichage d'un message de résultat avant le retour de la consigne de phase.")]
+    public float pickResultMessageDuration = 2.5f;
+
+    enum PickSacrifice { None, Destroy, Reroll }
+    PickSacrifice pendingPickSacrifice = PickSacrifice.None;
+    // Message qui remplace temporairement la consigne de phase dans le bandeau (confirmation, résultat).
+    string pickBannerOverride;
+    Coroutine pickBannerCo;
+
     // IA + phase finale
     private System.Random aiRng;
     private const string PLAYER_NAME = "Joueur";
@@ -1443,7 +1522,7 @@ public class GameManager : MonoBehaviour
     // Un contre-jeu a modifié les dés → à la fermeture de la fenêtre, l'IA re-sélectionne
     // les dés marquants libres (elle ne les relance pas).
     private bool aiDiceChangedByCounter = false;
-    // Dés relancés par un contre-jeu (Coup de table, Clocher…) : le résultat est DÉFINITIF,
+    // Dés relancés par un contre-jeu (Tuyau à air, Clocher…) : le résultat est DÉFINITIF,
     // l'IA ne peut pas les relancer une seconde fois ce tour-ci.
     private readonly HashSet<int> aiNoRerollIndices = new();
 
@@ -1736,6 +1815,7 @@ public class GameManager : MonoBehaviour
             case "poisonglass":   return isPlayerSide ? traitPoisonGlassUsedVsAI : traitPoisonGlassUsedVsPlayer;
             // Côté joueur : 1×/match. Côté ennemi (Chevalière) : 1×/Clause, jamais « épuisé ».
             case "estoc":         return isPlayerSide && estocUsedThisMatchPlayer;
+            case "player.horseshoe": return isPlayerSide && horseshoeUsedThisMatch;
             case "boss.blacksun": return traitBlackSunUsed;
             case "boss.audit":    return traitAuditUsed;
             default:              return false; // traits permanents ou à usage non limité
@@ -1893,6 +1973,7 @@ public class GameManager : MonoBehaviour
     private bool playerHasRolledThisMatch = false;     // Pistage (joueur)
     private int  aiTurnsThisMatch = 0;                 // Runes magiques (IA)
     private int  playerTurnsThisMatch = 0;             // Runes magiques (joueur)
+    private bool horseshoeUsedThisMatch = false;       // Fer à Cheval (joueur, 1×/match)
     private bool estocUsedThisMatchPlayer = false;     // Coup d'estoc (joueur, 1×/match — réarmé au prochain adversaire)
     // État campagne
     private bool resurrectionUsed = false;             // Résurrection (1×/campagne)
@@ -1990,19 +2071,52 @@ public class GameManager : MonoBehaviour
         int idx = Mathf.Clamp(pIndex, 0, defs.Length - 1);
         return defs[idx];
     }
-    Sprite GetEnemyPortrait(int pIndex, int eIndex)
+    // ===== Calque du portrait 2D =====
+    // ⚠️ Le dessin NE VA PAS sur l'Image de Portrait_P2 elle-même : ses enfants FondCharacter
+    // (aplat opaque) et ContourCharacter (cadre) sont dessinés APRÈS elle, donc par-dessus — le
+    // fond masquait entièrement le portrait. On glisse donc un calque « PortraitArt » ENTRE le
+    // fond et le cadre : fond → portrait → cadre. Portrait_P2 garde son Image, transparente,
+    // comme simple zone de survol.
+    [Tooltip("Nom de l'enfant de Portrait_P2 qui sert de cadre : le portrait (2D ou 3D) est " +
+             "glissé juste SOUS lui, donc au-dessus du fond.")]
+    public string portraitFrameName = "ContourCharacter";
+    Image opponentPortraitArt;
+
+    // Place t juste sous le cadre du portrait (au-dessus de tout le reste). Sans cadre trouvé,
+    // t passe au premier plan.
+    public static void PlaceUnderPortraitFrame(Transform t, string frameName)
     {
-        if (palierConfig == null) return null;
-        var info = palierConfig.GetEnemy(pIndex, eIndex);
-        return (info != null) ? info.icon : null; // icon pour HUD/minimap
+        if (!t || !t.parent) return;
+        t.SetAsLastSibling();
+        var frame = string.IsNullOrEmpty(frameName) ? null : t.parent.Find(frameName);
+        if (frame && frame != t) t.SetSiblingIndex(frame.GetSiblingIndex()); // le cadre recule d'un cran
+    }
+
+    Image EnsureOpponentPortraitArt()
+    {
+        if (opponentPortraitArt) return opponentPortraitArt;
+        if (!opponentPortraitImage) return null;
+
+        var go = new GameObject("PortraitArt", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(opponentPortraitImage.rectTransform, false);
+        rt.anchorMin = Vector2.zero;  // épouse exactement le cadre de Portrait_P2
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        PlaceUnderPortraitFrame(rt, portraitFrameName);
+
+        opponentPortraitArt = go.GetComponent<Image>();
+        opponentPortraitArt.raycastTarget = false; // le survol reste sur Portrait_P2
+        opponentPortraitArt.preserveAspect = true;
+        opponentPortraitArt.enabled = false;
+        return opponentPortraitArt;
     }
 
     void UpdateOpponentPortrait(PalierConfig.EnemyInfo info)
     {
         if (!opponentPortraitImage) return;
         var sp = (info != null) ? info.portrait : null; // grande image
-        opponentPortraitImage.sprite = sp;
-        opponentPortraitImage.preserveAspect = true;
+        var art = EnsureOpponentPortraitArt();
 
         // ⚠️ L'image reste ACTIVÉE même sans sprite : un Graphic désactivé ne reçoit AUCUN
         // raycast, donc plus aucun survol. On la rend simplement transparente — invisible à
@@ -2017,14 +2131,20 @@ public class GameManager : MonoBehaviour
         bool shownIn3D = false;
         if (portrait3D)
         {
-            // En phase de test, le renderer impose son « Test Character » quel que soit
-            // l'ennemi ; le modèle par adversaire viendra se brancher ici.
-            portrait3D.SetCharacterFor(null);
+            // Modèle 3D propre à l'adversaire (EnemyInfo.portraitModel) ; sans modèle, le
+            // renderer s'éteint et le portrait 2D dessiné reste visible. Le toggle de dev
+            // Toggle3DCharacter (et le tutoriel) imposent le « Test Character » à tous.
+            portrait3D.SetCharacterFor(info != null ? info.portraitModel : null,
+                                       info != null ? info.portraitController : null);
             shownIn3D = portrait3D.IsShowingCharacter;
         }
 
-        opponentPortraitImage.color = new Color(pc.r, pc.g, pc.b,
-                                                (sp != null && !shownIn3D) ? 1f : 0f);
+        // Portrait_P2 lui-même : toujours transparent, il ne sert plus que de zone de survol.
+        opponentPortraitImage.color = new Color(pc.r, pc.g, pc.b, 0f);
+
+        // Le dessin, sur son calque entre le fond et le cadre.
+        art.sprite = sp;
+        art.enabled = sp != null && !shownIn3D;
 
         // Survol d'info ennemi (nom + description + trait) sur le portrait P2.
         // La mini-carte le fournissait, mais elle a disparu de la scène : on sait désormais
@@ -2059,6 +2179,10 @@ public class GameManager : MonoBehaviour
                         opponentPortraitImage.rectTransform, screenPos, cam);
 
         if (!over) { HideEnemyPanelIfShown(); return; }
+
+        // Une vignette de trait survolée affiche déjà son propre tooltip : la fiche du
+        // personnage ne s'ouvre pas en même temps (les deux boîtes se superposaient).
+        if (TraitIconView.Hovered) { HideEnemyPanelIfShown(); return; }
 
         // L'adversaire est relu MAINTENANT : plus de donnée figée à la liaison.
         var info = currentEnemyInfo ?? PickEnemy(palierIndex, enemyIndex);
@@ -2306,6 +2430,16 @@ public class GameManager : MonoBehaviour
         if (bankButton) bankButton.onClick.AddListener(OnPressBank);
         if (endRoundButton) endRoundButton.onClick.AddListener(OnPressEndRound);
 
+        // Boutons de la phase d'artefact : créés AVANT ButtonAttentionFX, pour que les clones
+        // n'emportent aucun effet ajouté à l'exécution sur les boutons d'origine.
+        SetupArtifactPickButtons();
+
+        // Mise en avant des boutons d'action (contour pulsé, tremblement de ROLL, reflet de BANK).
+        // Réglages : poser ButtonAttentionFX à la main sur ce GameObject pour les éditer.
+        var attentionFx = GetComponent<ButtonAttentionFX>();
+        if (!attentionFx) attentionFx = gameObject.AddComponent<ButtonAttentionFX>();
+        attentionFx.Init(rollButton, bankButton, endRoundButton);
+
         // Menu Échap : retrouvé par son nom s'il n'est pas assigné (même filet que ScoreTable),
         // câblé, puis FERMÉ — il est posé actif dans la scène pour pouvoir être édité.
         if (!escPanel)
@@ -2328,10 +2462,15 @@ public class GameManager : MonoBehaviour
                     if (!escQuitButton && b.gameObject.name == "QuitButton") escQuitButton = b;
                 }
             }
+            if (!escOptionsButton)
+                foreach (var b in escPanel.GetComponentsInChildren<Button>(true))
+                    if (b.gameObject.name == "OptionsButton") { escOptionsButton = b; break; }
             escPanel.SetActive(false);
         }
         if (escResumeButton) escResumeButton.onClick.AddListener(OnPressEscResume);
         if (escQuitButton) escQuitButton.onClick.AddListener(OnPressEscQuit);
+        if (!gameSettings) gameSettings = FindFirstObjectByType<MenuUI>(FindObjectsInactive.Include);
+        if (escOptionsButton) escOptionsButton.onClick.AddListener(OnPressEscOptions);
 
         // Panneau de palier : PalierCircle l'ouvre/ferme, il démarre FERMÉ.
         if (palierCircleButton)
@@ -2477,6 +2616,18 @@ public class GameManager : MonoBehaviour
         ForceDiceOnstage(); // sinon des dés sortis au tour précédent resteraient hors champ
         HideDice(true);
         tutorialInert = true;
+
+        // Adversaire unique du tutoriel (le Tavernier) : portrait, survol et trait.
+        currentEnemyInfo = PickEnemy(palierIndex, enemyIndex);
+        if (mapView) mapView.ShowEnemy(currentEnemyInfo);
+        UpdateOpponentPortrait(currentEnemyInfo);
+
+        // Barres de traits (joueur et adversaire) dans l'état d'une vraie partie au palier et à
+        // l'adversaire courants : les emplacements vierges posés dans la scène sont masqués et
+        // remplacés par les vraies vignettes. Sans ça, les barres restaient pleines d'images blanches.
+        SetupTraitsForMatch(rollAIArtifact: false);
+        hintBanner?.Hide(); // pas d'annonce de trait : le bandeau d'aide est piloté par les étapes
+
         UpdateUI();
         RefreshCampaignUI();
         ApplyButtonsState();
@@ -2566,7 +2717,9 @@ public class GameManager : MonoBehaviour
     // P3 : traits des 1er et 3e adversaires · artefact IA 35%
     // P4 : tous les adversaires ont leur trait · artefact IA 50%
     // P5 (dernier) : trait propre du boss + 1 trait boss aléatoire · artefact IA 100%
-    void SetupTraitsForMatch()
+    // rollAIArtifact = false : le tutoriel installe les traits comme en partie, mais ne laisse
+    // pas le hasard donner un artefact à l'adversaire (c'est le script qui décide).
+    void SetupTraitsForMatch(bool rollAIArtifact = true)
     {
         // Reset des états de traits par match (le trait du personnage précédent NE persiste PAS)
         activeEnemyTraitKeys.Clear();
@@ -2584,6 +2737,7 @@ public class GameManager : MonoBehaviour
         aiTurnsThisMatch = 0;
         playerTurnsThisMatch = 0;
         estocUsedThisMatchPlayer = false;
+        horseshoeUsedThisMatch = false;
         wellbornPlayerTurnsUsed = 0;   // Bien né : le bonus de premier tour repart à chaque match
         wellbornAITurnsUsed = 0;
 
@@ -2637,7 +2791,7 @@ public class GameManager : MonoBehaviour
             chance = Mathf.Clamp01(enemyArtifactChanceByPalier[ci]);
         }
 
-        if (chance > 0f && campaignRng.NextDouble() < chance && artifactLibrary != null && artifactLibrary.artifacts != null)
+        if (rollAIArtifact && chance > 0f && campaignRng.NextDouble() < chance && artifactLibrary != null && artifactLibrary.artifacts != null)
         {
             // Ne retenir que les artefacts que l'IA sait réellement jouer
             var usable = new List<Artifact>();
@@ -2724,23 +2878,6 @@ public class GameManager : MonoBehaviour
 
         if (defeatsHudText)
             defeatsHudText.text = $"Défaites {Mathf.Max(0, defeatsCount)}/3";
-
-        // ---------- Vignettes ennemis (courant + suivants) ----------
-        if (enemyHudSlots != null && enemyHudSlots.Length > 0)
-        {
-            for (int i = 0; i < enemyHudSlots.Length; i++)
-            {
-                var img = enemyHudSlots[i];
-                if (!img) continue;
-
-                int idx = enemyIndex + i;
-                var ei = (idx < GetEnemyCountInPalier(palierIndex)) ? PickEnemy(palierIndex, idx) : null;
-
-                img.sprite = (ei != null) ? ei.icon : null;   // <-- icon ici
-                img.enabled = true;
-                img.color = img.sprite ? Color.white : new Color(1f, 1f, 1f, 0.2f);
-            }
-        }
 
         // ---------- Panneau de Palier + vies ----------
         RefreshPalierPanel();
@@ -2888,6 +3025,8 @@ public class GameManager : MonoBehaviour
     {
         if (!portrait3D) return;
 
+        SyncPortrait3DDevToggle();
+
         // Même définition de « en partie » que les contours de tour : pendant un choix
         // d'artefact ou de trait, ou sur l'écran de fin, personne ne joue — l'adversaire n'a
         // donc aucune raison de s'impatienter.
@@ -2895,6 +3034,46 @@ public class GameManager : MonoBehaviour
                       && !awaitingArtifactPick && !awaitingTraitPick;
 
         portrait3D.SetContext(inPlay, currentTurn == Turn.Player);
+    }
+
+    // ===== Toggle de dev « Toggle3DCharacter » =====
+    // Coché : le modèle 3D de test (le tavernier) remplace le portrait 2D, quel que soit
+    // l'adversaire — pour éprouver le système de personnage 3D avec le seul modèle existant.
+    // Décoché : chaque adversaire affiche son portrait dessiné (EnemyInfo.portrait).
+    [Header("Dev — Portrait 3D")]
+    [Tooltip("Toggle des outils de dev. Laisser vide : retrouvé par son nom « Toggle3DCharacter ».")]
+    public Toggle toggle3DCharacter;
+    bool toggle3DCharacterResolved;
+    bool applied3DCharacter;
+
+    void SyncPortrait3DDevToggle()
+    {
+        if (!toggle3DCharacter && !toggle3DCharacterResolved)
+        {
+            toggle3DCharacterResolved = true;
+            // Inactifs compris : le panneau de dev est masqué tant que Ctrl+Début n'a pas servi.
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                foreach (var t in root.GetComponentsInChildren<Toggle>(true))
+                    if (t.name == "Toggle3DCharacter") { toggle3DCharacter = t; break; }
+                if (toggle3DCharacter) break;
+            }
+            if (!toggle3DCharacter)
+                Debug.LogWarning("GameManager : « Toggle3DCharacter » introuvable — le portrait 3D " +
+                                 "de test restera désactivé. Assigne-le au champ Toggle 3D Character.", this);
+        }
+
+        // Tutoriel : le Tavernier s'affiche TOUJOURS en 3D (le modèle 3D existant est le sien),
+        // sans dépendre de l'outil de dev.
+        bool want = tutorialMode || (toggle3DCharacter && toggle3DCharacter.isOn);
+        if (want == applied3DCharacter) return;
+        applied3DCharacter = want;
+
+        portrait3D.forceTestCharacter = want;
+        // Réapplique le portrait courant : bascule 3D ↔ image 2D immédiate, en pleine partie.
+        UpdateOpponentPortrait(currentEnemyInfo ?? PickEnemy(palierIndex, enemyIndex));
+        uiLog?.Append(want ? "Dev : portrait 3D de test affiché." : "Dev : portraits 2D des adversaires.");
     }
 
     // ===== Contour « c'est ton tour » sur les portraits =====
@@ -3031,11 +3210,11 @@ public class GameManager : MonoBehaviour
         }
 
         bool isDefeat = lastMatchWinner == AI_NAME;
-        // Chemin boisé : ce match perdu est concédé, on n'enregistre AUCUNE défaite (pas de vie perdue).
+        // Clefs du croquemort : ce match perdu est concédé, on n'enregistre AUCUNE défaite (pas de vie perdue).
         if (isDefeat && concedeNoLifeLoss)
         {
             concedeNoLifeLoss = false;
-            uiLog?.Append("Chemin boisé : combat concédé — aucune vie perdue.");
+            uiLog?.Append("Clefs du croquemort : combat concédé — aucune vie perdue.");
             isDefeat = false; // on saute tout le bloc de comptage/défaite ci-dessous
         }
         if (isDefeat)
@@ -3137,7 +3316,7 @@ public class GameManager : MonoBehaviour
         foreach (var d in dice)
             if (d != null) d.gameObject.SetActive(d == sunDie);
 
-        hintBanner?.Show("Résurrection : lancez votre destin — le dé SUN décide...");
+        hintBanner?.Show("Résurrection : lancez votre destin — le dé SOLEIL décide...");
         yield return new WaitForSeconds(0.8f);
 
         if (sunDie != null)
@@ -3155,7 +3334,7 @@ public class GameManager : MonoBehaviour
             // On annule la défaite qui vient d'être enregistrée et on rejoue le match perdu.
             // (Utilise un décrément : une défaite contre le Boss peut survenir à 1 seule défaite.)
             defeatsCount = Mathf.Max(0, defeatsCount - 1);
-            hintBanner?.Show($"Résurrection ({(f == DieFace.Sun ? "SUN" : ((int)f).ToString())}) ! Vous rejouez la partie perdue.");
+            hintBanner?.Show($"Résurrection ({(f == DieFace.Sun ? "SOLEIL" : ((int)f).ToString())}) ! Vous rejouez la partie perdue.");
             uiLog?.Append("Résurrection réussie — le match perdu est rejoué.");
             awaitingNextMatch = false;
             lastMatchWinner = "";
@@ -3507,8 +3686,8 @@ public class GameManager : MonoBehaviour
                 Phase.AwaitFirstRoll => playerOpened ? "A vous de jouer ! Appuyer sur Roll." : $"Au tour du Joueur — Lance ! (ouvrir ≥ {ENTRY_THRESHOLD})",
                 // turnLabel ne décode PAS les tokens de dé (pas de Sprite Asset) : on y garde
                 // le chiffre brut, sans quoi il afficherait « [[die:6]] » en toutes lettres.
-                Phase.Normal => flashPendingResolution ? $"Au tour du Joueur — Flash à dégager (face {(int)currentFlashFace})" : "Au tour du Joueur — Glisse tes dés marquants dans la zone, puis ROLL",
-                Phase.Clause => $"Au tour du Joueur — Clause (face {(int)currentFlashFace}) — Sélection facultative",
+                Phase.Normal => flashPendingResolution ? $"Au tour du Joueur — Brelan à dégager (face {(int)currentFlashFace})" : "Au tour du Joueur — Glisse tes dés marquants dans la zone, puis ROLL",
+                Phase.Clause => $"Au tour du Joueur — Confirmation (face {(int)currentFlashFace}) — Sélection facultative",
                 Phase.WaitEnd => matchOver ? "Match terminé — CONTINUE" : "Tour terminé — CONTINUE",
                 _ => "Au tour du Joueur"
             };
@@ -3518,7 +3697,7 @@ public class GameManager : MonoBehaviour
             baseText = phase switch
             {
                 Phase.AITurnPlaying => aiOpened ? "Au tour de l'IA" : $"Au tour de l'IA — doit ouvrir (≥ {ENTRY_THRESHOLD})",
-                Phase.Clause => $"Au tour de l'IA — Clause…",
+                Phase.Clause => $"Au tour de l'IA — Confirmation…",
                 Phase.AITurnWaitEnd => matchOver ? "Match IA terminé — CONTINUE" : "Tour de l’IA terminé — CONTINUE",
                 _ => "Au tour de l'IA",
             };
@@ -3806,7 +3985,7 @@ public class GameManager : MonoBehaviour
         {
             ClearClauseState();
             clauseClearedBySelection = false;
-            uiLog?.Append("État incohérent corrigé : Flash en attente hors Clause.");
+            uiLog?.Append("État incohérent corrigé : Brelan en attente hors Confirmation.");
             ApplyButtonsState();
         }
 
@@ -3816,7 +3995,7 @@ public class GameManager : MonoBehaviour
 
         if (flashLockIndices.Contains(idx) || (frozenLocks.Contains(idx) && !mutableLocks.Contains(idx)))
         {
-            if (announce) { ShowAction("Ce dé est bloqué (Flash ou jet précédent)."); die.ShakeRefusal(); }
+            if (announce) { ShowAction("Ce dé est bloqué (Brelan ou jet précédent)."); die.ShakeRefusal(); }
             return false;
         }
 
@@ -3846,8 +4025,8 @@ public class GameManager : MonoBehaviour
                 clauseClearedBySelection = false;
                 flashPendingResolution = true;
                 RemovePlayerClauseClearedLine(); // la Clause n'est plus réussie : on retire sa ligne
-                ShowAction($"Flash {DieTag(currentFlashFace)} à dégager — glisse un {ScoringFacesTag()} dans la zone, ou ROLL pour la Clause.");
-                uiLog?.Append("Sélection annulée : la Clause est réarmée.");
+                ShowAction($"Brelan {DieTag(currentFlashFace)} à dégager — glisse un {ScoringFacesTag()} dans la zone, ou ROLL pour la Confirmation.");
+                uiLog?.Append("Sélection annulée : la Confirmation est réarmée.");
                 SetPhase(Phase.Clause);
             }
 
@@ -3860,7 +4039,7 @@ public class GameManager : MonoBehaviour
 
         if (!eligibleLockIndices.Contains(idx))
         {
-            if (announce) { ShowAction("Seuls les 5, 10 (ou SUN=10) de ce jet peuvent aller dans la zone."); die.ShakeRefusal(); }
+            if (announce) { ShowAction("Seuls les 5, 10 (ou SOLEIL=10) de ce jet peuvent aller dans la zone."); die.ShakeRefusal(); }
             return false;
         }
 
@@ -3884,17 +4063,17 @@ public class GameManager : MonoBehaviour
 
             // Journal : Clause réussie (le Flash est dégagé) + le dé qui l'a dégagée.
             // Reste annulable si le joueur ré-arme la Clause en désélectionnant.
-            playerClauseClearedLine = $"Clause réussie — Flash {DieTag(currentFlashFace)} dégagé avec un {DieTag(die.GetFace())}";
+            playerClauseClearedLine = $"Confirmation réussie — Brelan {DieTag(currentFlashFace)} dégagé avec un {DieTag(die.GetFace())}";
             JournalPlayer(playerClauseClearedLine);
 
             // Message clair selon qu'on peut banker maintenant ou non (seuil d'ouverture).
             int entryCheck = GetEffectiveTurnScoreForEntry();
             if (!playerOpened && entryCheck < ENTRY_THRESHOLD)
-                ShowAction($"Flash dégagé ! Il te faut ≥ {ENTRY_THRESHOLD} pour ouvrir (tu as {entryCheck}) — ROLL pour continuer.");
+                ShowAction($"Brelan dégagé ! Il te faut ≥ {ENTRY_THRESHOLD} pour ouvrir (tu as {entryCheck}) — ROLL pour continuer.");
             else
-                ShowAction("Flash dégagé ! Tu peux BANK, ou ROLL pour continuer.");
+                ShowAction("Brelan dégagé ! Tu peux BANK, ou ROLL pour continuer.");
 
-            uiLog?.Append("Clause dégagée par sélection du joueur.");
+            uiLog?.Append("Confirmation dégagée par sélection du joueur.");
             SetPhase(Phase.Normal);
         }
 
@@ -4046,6 +4225,10 @@ public class GameManager : MonoBehaviour
         ApplyButtonsState();
 
         if (regrouping) yield return new WaitForSecondsRealtime(diceRegroupDuration + 0.05f);
+
+        // Rentrée demandée pendant le regroupement (jet scripté du tutoriel juste après le
+        // changement de tour) : la sortie n'a plus lieu d'être.
+        if (!diceOffstage) yield break;
 
         int k = 0, swept = 0;
         foreach (var d in dice)
@@ -4321,7 +4504,9 @@ public class GameManager : MonoBehaviour
 
         // Échap : ouvre / referme le menu de pause. Testé AVANT les raccourcis d'action pour
         // qu'aucun ROLL ne parte au moment où l'on ouvre le menu.
-        if (EscapePressedThisFrame()) ToggleEscMenu();
+        // Le panneau des réglages, ouvert par-dessus la pause, garde la main sur Échap : il se
+        // referme lui-même et l'on retrouve le menu de pause.
+        if (EscapePressedThisFrame() && !SettingsHandleEscape()) ToggleEscMenu();
         if (IsEscMenuOpen) return; // menu ouvert : plus aucun raccourci de jeu
 
         TryActionShortcut(rollButton, GameAction.Roll);
@@ -4410,6 +4595,8 @@ public class GameManager : MonoBehaviour
 
         escPanel.SetActive(open);
         escPanel.transform.SetAsLastSibling(); // au-dessus de toute l'interface
+        // Les réglages s'ouvrent depuis la pause : ils ne lui survivent pas.
+        if (!open && gameSettings && gameSettings.IsSettingsOpen) gameSettings.CloseSettings();
 
         // Le jeu se fige : sans ça, l'adversaire continuerait son tour derrière le menu.
         // Les animations de dés tournent en temps réel (unscaled) et se terminent proprement.
@@ -4420,14 +4607,31 @@ public class GameManager : MonoBehaviour
 
     public void OnPressEscResume() => SetEscMenuOpen(false);
 
+    // Ouvre le panneau des réglages par-dessus le menu de pause.
+    public void OnPressEscOptions()
+    {
+        if (!gameSettings)
+        {
+            Debug.LogWarning("GameManager : aucun panneau de réglages dans la scène. Lance " +
+                             "Tools/Options/Partager le panneau Options avec la scène de jeu.", this);
+            return;
+        }
+        gameSettings.OpenSettings();
+        if (gameSettings.SettingsPanel) gameSettings.SettingsPanel.SetAsLastSibling();
+    }
+
+    bool SettingsHandleEscape()
+        => gameSettings && (gameSettings.IsSettingsOpen || gameSettings.LastEscapeFrame == Time.frameCount);
+
     public void OnPressEscQuit()
     {
         // ⚠️ Toujours rendre le temps AVANT de changer de scène : le menu principal hériterait
         // sinon d'un timeScale à 0 et paraîtrait gelé.
         Time.timeScale = 1f;
+        TutorialScene.Requested = false; // on quitte un éventuel tutoriel
         uiLog?.Append("Menu Échap : retour au menu principal.");
         UnityEngine.SceneManagement.SceneManager.LoadScene(
-            string.IsNullOrEmpty(menuSceneName) ? "MainMenu" : menuSceneName,
+            string.IsNullOrEmpty(menuSceneName) ? "MainMenu3D" : menuSceneName,
             UnityEngine.SceneManagement.LoadSceneMode.Single);
     }
 
@@ -4606,7 +4810,7 @@ public class GameManager : MonoBehaviour
         if (turnScore <= 0) return;
 
         if (flashPendingResolution)
-        { ShowAction("Un Flash doit être dégagé avant de banquer."); return; }
+        { ShowAction("Un Brelan doit être dégagé avant de banquer."); return; }
 
         // Score « en péril » (tour perdu, sauvable par artefact) : impossible de banquer.
         if (turnScoreAtRisk)
@@ -4904,9 +5108,9 @@ public class GameManager : MonoBehaviour
 
         if (kind == FullKind.Supernova)
         {
-            JournalCurrent($"SUPERNOVA (Full de {DieTag(face)}) — éliminé !");
-            ShowAction($"SUPERNOVA (Full de {(face == DieFace.Sun ? "SUN" : ((int)face).ToString())}) ! Score trop élevé — {rollerName} est éliminé !");
-            uiLog?.Append($"SUPERNOVA — {rollerName} éliminé (l'adversaire gagne).");
+            JournalCurrent($"IMPLOSION (Full de {DieTag(face)}) — éliminé !");
+            ShowAction($"IMPLOSION (Full de {(face == DieFace.Sun ? "SOLEIL" : ((int)face).ToString())}) ! Score trop élevé — {rollerName} est éliminé !");
+            uiLog?.Append($"IMPLOSION — {rollerName} éliminé (l'adversaire gagne).");
             EndMatch(opponentName);
             return true;
         }
@@ -4971,11 +5175,11 @@ public class GameManager : MonoBehaviour
 
         // Tuto : les faces forcées se mappent DANS L'ORDRE aux dés relancés (non-verrouillés).
         // Sinon dev/artefacts (pendingForcedFaces), sinon jet aléatoire — affichage direct dans tous les cas.
-        int tf = 0;
+        var forced = TutorialForcedFacesFor(indicesToRoll);
         foreach (var idx in indicesToRoll)
         {
-            if (tf < tutorialNextRollFaces.Count)
-            { dice[idx].SetFace(tutorialNextRollFaces[tf++], asRoll: true); DiceSfx.NotifyRoll(); }
+            if (forced.TryGetValue(idx, out var ff))
+            { dice[idx].SetFace(ff, asRoll: true); DiceSfx.NotifyRoll(); }
             else if (pendingForcedFaces.TryGetValue(dice[idx], out var forcedFace))
             { dice[idx].SetFace(forcedFace, asRoll: true); DiceSfx.NotifyRoll(); }
             else
@@ -5006,8 +5210,8 @@ public class GameManager : MonoBehaviour
             var faces = new[] { DieFace.Two, DieFace.Three, DieFace.Four, DieFace.Five, DieFace.Six, DieFace.Ten };
             var flashFace = faces[aiRng.Next(faces.Length)];
             for (int k = 0; k < 3; k++) dice[lastRolledIndices[k]].SetFace(flashFace);
-            ShowAction($"Runes magiques : un flash de {(int)flashFace} se matérialise !");
-            uiLog?.Append($"Trait Runes magiques (joueur) : flash de {(int)flashFace}.");
+            ShowAction($"Runes magiques : un brelan de {(int)flashFace} se matérialise !");
+            uiLog?.Append($"Trait Runes magiques (joueur) : brelan de {(int)flashFace}.");
             MarkTraitActiveForTurn("runes", isPlayerSide: true);
         }
 
@@ -5073,7 +5277,7 @@ public class GameManager : MonoBehaviour
                 MarkTraitActiveForTurn("boss.blacksun", isPlayerSide: false);
             }
 
-            JournalPlayer($"FLASH {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit Clause");
+            JournalPlayer($"BRELAN {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit confirmer");
 
             // Au lieu d'auto-locker et d’ajouter les points, on ne fait que
             // calculer les dés marquants restants pour que le joueur choisisse.
@@ -5082,13 +5286,13 @@ public class GameManager : MonoBehaviour
 
             if (eligibleLockIndices.Count > 0)
             {
-                ShowAction($"FLASH {DieTag(currentFlashFace)} (+{eval.pointsGained}) — glisse un {ScoringFacesTag()} dans la zone pour dégager le Flash (puis BANK/ROLL), ou ROLL pour tenter la Clause.");
-                uiLog?.Append($"FLASH {(int)currentFlashFace} (+{eval.pointsGained}) → Clause (choix laissé au joueur).");
+                ShowAction($"BRELAN {DieTag(currentFlashFace)} (+{eval.pointsGained}) — glisse un {ScoringFacesTag()} dans la zone pour dégager le Brelan (puis BANK/ROLL), ou ROLL pour tenter la Confirmation.");
+                uiLog?.Append($"BRELAN {(int)currentFlashFace} (+{eval.pointsGained}) → Confirmation (choix laissé au joueur).");
             }
             else
             {
-                ShowAction($"FLASH {DieTag(currentFlashFace)} — ROLL pour tenter la Clause.");
-                uiLog?.Append($"FLASH {(int)currentFlashFace} (+{eval.pointsGained}) → Clause (aucun single disponible).");
+                ShowAction($"BRELAN {DieTag(currentFlashFace)} — ROLL pour tenter la Confirmation.");
+                uiLog?.Append($"BRELAN {(int)currentFlashFace} (+{eval.pointsGained}) → Confirmation (aucun single disponible).");
             }
 
             SetPhase(Phase.Clause);
@@ -5112,6 +5316,25 @@ public class GameManager : MonoBehaviour
                 FillEligibleFromIndices(lastRolledIndices);
             }
 
+            // ---- TRAIT Fer à Cheval (joueur) : 1×/match, relance gratuite d'un jet sans dé marquant ----
+            if (eligibleLockIndices.Count == 0 && PlayerHasTrait("player.horseshoe")
+                && !horseshoeUsedThisMatch && lastRolledIndices.Count > 0)
+            {
+                horseshoeUsedThisMatch = true;
+                ShowAction("Fer à Cheval : la chance tourne — les dés sont relancés gratuitement !");
+                JournalPlayer("Fer à Cheval : jet sans dé marquant relancé gratuitement.");
+                MarkTraitActiveForTurn("player.horseshoe", isPlayerSide: true);
+                RebuildTraitIcons(); // le trait passe « épuisé » jusqu'au prochain adversaire
+                yield return new WaitForSeconds(0.6f);
+                foreach (int i in lastRolledIndices)
+                {
+                    dice[i].Roll();
+                    dice[i].Pulse(0.22f, 1.12f);
+                }
+                yield return new WaitForSeconds(0.3f);
+                FillEligibleFromIndices(lastRolledIndices);
+            }
+
             if (eligibleLockIndices.Count == 0)
             {
                 JournalPlayer($"Lancé échoué, le joueur a raté ce tour{LostPointsSuffix()}.");
@@ -5121,11 +5344,11 @@ public class GameManager : MonoBehaviour
                 bool canStillRescue = PlayerHasRescueArtifact();
                 if (canStillRescue)
                     ShowAction(wimpoutLostTurnScore > 0
-                        ? $"Wimpout ! Vous pouvez encore sauver vos {wimpoutLostTurnScore} pts : glissez un artefact sur la table — sinon CONTINUE."
-                        : "Wimpout ! Un artefact peut encore sauver ce jet : glissez-le sur la table — sinon CONTINUE.");
+                        ? $"Tour Perdu ! Vous pouvez encore sauver vos {wimpoutLostTurnScore} pts : glissez un artefact sur la table — sinon CONTINUE."
+                        : "Tour Perdu ! Un artefact peut encore sauver ce jet : glissez-le sur la table — sinon CONTINUE.");
                 else
-                    ShowAction("Wimpout ! Aucun point sur ce jet.");
-                uiLog?.Append("Wimpout (aucun 5/10/SUN=10 et pas de Flash).");
+                    ShowAction("Tour Perdu ! Aucun point sur ce jet.");
+                uiLog?.Append("Tour Perdu (aucun 5/10/SOLEIL=10 et pas de Brelan).");
 
                 // Tant qu'un sauvetage reste possible, on ne clôt PAS le match : en phase finale
                 // la vérification déclencherait une défaite avant que l'artefact soit joué.
@@ -5163,13 +5386,13 @@ public class GameManager : MonoBehaviour
         foreach (var idx in indicesToRoll) flashVisualIndices.Remove(idx);
 
         // Tuto : faces forcées (dans l'ordre) sur les dés relancés de la Clause, sinon aléatoire.
-        int tf = 0;
+        var forced = TutorialForcedFacesFor(indicesToRoll);
         foreach (var idx in indicesToRoll)
         {
-            if (tf < tutorialNextRollFaces.Count) { dice[idx].SetFace(tutorialNextRollFaces[tf++], asRoll: true); DiceSfx.NotifyRoll(); }
+            if (forced.TryGetValue(idx, out var ff)) { dice[idx].SetFace(ff, asRoll: true); DiceSfx.NotifyRoll(); }
             else dice[idx].Roll();
         }
-        if (tf > 0) tutorialNextRollFaces.Clear();
+        if (forced.Count > 0) tutorialNextRollFaces.Clear();
         lastRolledIndices.Clear();
         lastRolledIndices.AddRange(indicesToRoll);
         yield return null;
@@ -5197,13 +5420,13 @@ public class GameManager : MonoBehaviour
             currentFlashFace = eval.flashFace;
             flashPendingResolution = true;
 
-            JournalPlayer($"Nouveau FLASH {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit Clause");
+            JournalPlayer($"Nouveau BRELAN {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit confirmer");
 
             var remaining = lastRolledIndices.Where(i => !eval.flashLockIndices.Contains(i)).Where(i => !dice[i].isLocked).ToList();
             FillEligibleFromIndices(remaining);
 
-            ShowAction($"NOUVEAU FLASH {DieTag(currentFlashFace)} — sélectionne {ScoringFacesTag()} ou ROLL pour continuer la Clause.");
-            uiLog?.Append($"Nouveau FLASH {(int)currentFlashFace} (+{FLASH_SCORE[currentFlashFace]}).");
+            ShowAction($"NOUVEAU BRELAN {DieTag(currentFlashFace)} — sélectionne {ScoringFacesTag()} ou ROLL pour continuer la Confirmation.");
+            uiLog?.Append($"Nouveau BRELAN {(int)currentFlashFace} (+{FLASH_SCORE[currentFlashFace]}).");
             SetPhase(Phase.Clause);
             yield break;
         }
@@ -5211,17 +5434,17 @@ public class GameManager : MonoBehaviour
         FillEligibleFromIndices(lastRolledIndices);
 
         if (eligibleLockIndices.Count > 0)
-        { ShowAction($"Tu peux sélectionner un {ScoringFacesTag()} pour prendre les points et dégager le Flash, ou ROLL pour continuer la Clause."); SetPhase(Phase.Clause); yield break; }
+        { ShowAction($"Tu peux sélectionner un {ScoringFacesTag()} pour prendre les points et dégager le Brelan, ou ROLL pour continuer la Confirmation."); SetPhase(Phase.Clause); yield break; }
 
         // La face du Flash retombe ? On vérifie TOUS les dés libres (pas seulement le dernier jet),
         // pour ne jamais rater un dé qui autorise la poursuite de la Clause.
         var freeDice = Enumerable.Range(0, dice.Count).Where(i => dice[i] != null && !dice[i].isLocked).ToList();
         bool matchedFlashFace = freeDice.Any(idx => MapFlashableFace(dice[idx].GetFace()) == currentFlashFace);
-        uiLog?.Append($"Clause {(int)currentFlashFace} : faces libres = {string.Join(",", freeDice.Select(i => (int)dice[i].GetFace()))} → retombe: {matchedFlashFace}.");
+        uiLog?.Append($"Confirmation {(int)currentFlashFace} : faces libres = {string.Join(",", freeDice.Select(i => (int)dice[i].GetFace()))} → retombe: {matchedFlashFace}.");
         if (matchedFlashFace)
         {
-            JournalPlayer($"Clause : la face {DieTag(currentFlashFace)} retombe — relance");
-            ShowAction($"Clause : {DieTag(currentFlashFace)} retombe — appuie sur ROLL pour continuer.");
+            JournalPlayer($"Confirmation : la face {DieTag(currentFlashFace)} retombe — relance");
+            ShowAction($"Confirmation : {DieTag(currentFlashFace)} retombe — appuie sur ROLL pour continuer.");
             SetPhase(Phase.Clause);
             yield break;
         }
@@ -5233,7 +5456,7 @@ public class GameManager : MonoBehaviour
             estocUsedThisMatchPlayer = true;
             RebuildTraitIcons(); // marque le trait « (utilisé) » dans l'AddBox
             ShowAction("Coup d'estoc : le dé perdant vous accorde une relance — appuie sur ROLL !");
-            uiLog?.Append("Trait Coup d'estoc (joueur) : relance exceptionnelle de la Clause.");
+            uiLog?.Append("Trait Coup d'estoc (joueur) : relance exceptionnelle de la Confirmation.");
             MarkTraitActiveForTurn("estoc", isPlayerSide: true);
             SetPhase(Phase.Clause);
             yield break;
@@ -5241,10 +5464,10 @@ public class GameManager : MonoBehaviour
         else if (!PlayerHasTrait("estoc"))
         {
             // Diagnostic : si le joueur pense posséder Coup d'estoc, la clé stockée diffère peut-être.
-            uiLog?.Append($"Clause perdue — pas de Coup d'estoc (traits joueur : {(playerTraits.Count == 0 ? "aucun" : string.Join(", ", playerTraits.Select(t => t.key)))}).");
+            uiLog?.Append($"Confirmation perdue — pas de Coup d'estoc (traits joueur : {(playerTraits.Count == 0 ? "aucun" : string.Join(", ", playerTraits.Select(t => t.key)))}).");
         }
 
-        JournalPlayer($"Clause échouée, le joueur a raté ce tour{LostPointsSuffix()}.");
+        JournalPlayer($"Confirmation échouée, le joueur a raté ce tour{LostPointsSuffix()}.");
         MarkPlayerTurnScoreAtRisk(); // récupérable via un artefact de sauvetage
 
         // La Clause est perdue : le Flash n'est plus « en attente de résolution ».
@@ -5256,16 +5479,16 @@ public class GameManager : MonoBehaviour
         bool canRescueClause = PlayerHasRescueArtifact();
         if (canRescueClause)
             ShowAction(wimpoutLostTurnScore > 0
-                ? $"Wimpout pendant Clause ! Vous pouvez encore sauver vos {wimpoutLostTurnScore} pts : glissez un artefact sur la table — sinon CONTINUE."
-                : "Wimpout pendant Clause ! Un artefact peut encore sauver ce jet : glissez-le sur la table — sinon CONTINUE.");
+                ? $"Tour Perdu pendant la Confirmation ! Vous pouvez encore sauver vos {wimpoutLostTurnScore} pts : glissez un artefact sur la table — sinon CONTINUE."
+                : "Tour Perdu pendant la Confirmation ! Un artefact peut encore sauver ce jet : glissez-le sur la table — sinon CONTINUE.");
         else
-            ShowAction("Wimpout pendant Clause.");
+            ShowAction("Tour Perdu pendant la Confirmation.");
 
         // Même report qu'au wimpout normal : pas de clôture tant qu'un sauvetage est possible.
         if (canRescueClause)
         {
             pendingWinCheckOnContinue = true;
-            uiLog?.Append("Fin de match différée : un artefact de sauvetage est disponible (Clause).");
+            uiLog?.Append("Fin de match différée : un artefact de sauvetage est disponible (Confirmation).");
         }
         else CheckWinConditionOnTurnEnded();
         yield return new WaitForSeconds(0.25f);
@@ -5293,7 +5516,7 @@ public class GameManager : MonoBehaviour
     // une « dernière chance » lui est-elle encore ouverte ?
     //
     // Tout artefact jouable pendant SON tour compte, pas seulement ceux qui retournent le jet :
-    //   · Transformation (Fortifiant, Balance, Miroir) et Relance (Os du Tricheur, Temps)
+    //   · Transformation (Fortifiant, Balance, Miroir brisé) et Relance (Os du Tricheur, Temps)
     //     et Ajout (un dé de plus peut créer un marquant ou un Flash) → sauvent le jet ;
     //   · Score → sauvent le TOUR sans toucher aux dés. Le Cercueil maudit banque justement
     //     un score « en péril » : l'exclure d'ici remettait le score à zéro avant même que la
@@ -5463,9 +5686,9 @@ public class GameManager : MonoBehaviour
             yield return StartCoroutine(AILockDiceOneByOne(
                 flashIdx, pointsFor: null, lumpSumAfter: FLASH_SCORE[flashFace], asGroup: true));
 
-            JournalAI($"Reforme un FLASH {DieTag(flashFace)} (+{FLASH_SCORE[flashFace]} pts)");
-            hintBanner?.Show($"L'adversaire reforme son Flash de {(int)flashFace} (+{FLASH_SCORE[flashFace]}).");
-            uiLog?.Append($"IA : Flash de {(int)flashFace} reformé (+{FLASH_SCORE[flashFace]}).");
+            JournalAI($"Reforme un BRELAN {DieTag(flashFace)} (+{FLASH_SCORE[flashFace]} pts)");
+            hintBanner?.Show($"L'adversaire reforme son Brelan de {(int)flashFace} (+{FLASH_SCORE[flashFace]}).");
+            uiLog?.Append($"IA : Brelan de {(int)flashFace} reformé (+{FLASH_SCORE[flashFace]}).");
 
             // Les dés du Flash ne sont plus libres pour l'étape des singles.
             unlocked = unlocked.Where(i => !flashIdx.Contains(i)).ToList();
@@ -5526,7 +5749,7 @@ public class GameManager : MonoBehaviour
     {
         if (aiFlashIndices.Count < 3)
         {
-            hintBanner?.Show("Corne de sommeil : aucun Flash de l'IA à annuler.");
+            hintBanner?.Show("Corne de sommeil : aucun Brelan de l'IA à annuler.");
             return;
         }
 
@@ -5545,9 +5768,9 @@ public class GameManager : MonoBehaviour
         RecomputeAIScoreFromLockedDice(); // retire les points du Flash annulé
         aiDiceChangedByCounter = true;    // l'IA re-sélectionnera après Next
 
-        JournalPlayerAction($"Corne de sommeil : FLASH {DieTag(currentFlashFace)} de l'adversaire annulé, ses 3 dés relancés");
-        hintBanner?.Show("Corne de sommeil : Flash annulé — les trois dés sont relancés. Appuyez sur Next.");
-        uiLog?.Append("Contre-Jeu : Corne de sommeil (Flash IA annulé + 3 dés relancés).");
+        JournalPlayerAction($"Corne de sommeil : BRELAN {DieTag(currentFlashFace)} de l'adversaire annulé, ses 3 dés relancés");
+        hintBanner?.Show("Corne de sommeil : Brelan annulé — les trois dés sont relancés. Appuyez sur Next.");
+        uiLog?.Append("Contre-Jeu : Corne de sommeil (Brelan IA annulé + 3 dés relancés).");
     }
 
     // Valeur "haute" d'une face pour comparer les dés (Sun compté comme 10).
@@ -5618,7 +5841,7 @@ public class GameManager : MonoBehaviour
         // Le dé relancé n'appartient plus à aucun Flash : on le retire des ensembles qui
         // portent le surlignage JAUNE. Sans ça, le dé revenait dans la zone à la
         // re-sélection de l'IA (s'il était marquant) en arborant encore le cadre d'un Flash
-        // qui n'existe plus — c'est ce qu'on voyait après un Coup de table.
+        // qui n'existe plus — c'est ce qu'on voyait après un Tuyau à air.
         flashVisualIndices.Remove(i);
         flashLockIndices.Remove(i);
 
@@ -5651,20 +5874,20 @@ public class GameManager : MonoBehaviour
         aiDiceChangedByCounter = true;
     }
 
-    // Coup de table : relance un dé VERROUILLÉ (déjà scoré) aléatoire de l'IA, puis réévalue.
-    public void CounterPlay_SlamTable()
+    // Tuyau à air : relance un dé VERROUILLÉ (déjà scoré) aléatoire de l'IA, puis réévalue.
+    public void CounterPlay_AirPipe()
     {
         var locked = Enumerable.Range(0, dice.Count).Where(i => dice[i] != null && dice[i].isLocked).ToList();
         if (locked.Count == 0)
         {
-            hintBanner?.Show("Coup de table : l'IA n'a aucun dé posé à relancer.");
+            hintBanner?.Show("Tuyau à air : l'IA n'a aucun dé posé à relancer.");
             return;
         }
         int idx = locked[aiRng.Next(locked.Count)];
         CounterReturnLockedDie(idx);
-        JournalPlayerAction($"Coup de table : un dé posé de l'adversaire est relancé — il devient {DieTag(dice[idx].GetFace())}");
-        hintBanner?.Show("Coup de table : un dé posé de l'IA est renvoyé et relancé.");
-        uiLog?.Append($"Contre-Jeu : Coup de table (dé {idx + 1} relancé, score IA réévalué).");
+        JournalPlayerAction($"Tuyau à air : un dé posé de l'adversaire est relancé — il devient {DieTag(dice[idx].GetFace())}");
+        hintBanner?.Show("Tuyau à air : un dé posé de l'IA est renvoyé et relancé.");
+        uiLog?.Append($"Contre-Jeu : Tuyau à air (dé {idx + 1} relancé, score IA réévalué).");
     }
 
     // Clocher des Veilleurs : cible AUTOMATIQUEMENT le dé de plus HAUTE valeur qui COMPTE pour
@@ -5947,7 +6170,7 @@ public class GameManager : MonoBehaviour
 
 
     // Mémoire de la dernière face de Flash (pour un éventuel « sauvetage de Clause » via
-    // transformation quand la face du Flash est ramenée sur un dé libre — voir Miroir).
+    // transformation quand la face du Flash est ramenée sur un dé libre — voir Miroir brisé).
     private DieFace lastFlashFace = DieFace.Two;
     private bool lastFlashValid = false;
 
@@ -6225,13 +6448,13 @@ public class GameManager : MonoBehaviour
         foreach (var idx in indicesToRoll) flashVisualIndices.Remove(idx);
 
         // Tuto : faces forcées (dans l'ordre) sur les dés relancés, sinon jet aléatoire.
-        int aiTf = 0;
+        var forced = TutorialForcedFacesFor(indicesToRoll);
         foreach (var idx in indicesToRoll)
         {
-            if (aiTf < tutorialNextRollFaces.Count) { dice[idx].SetFace(tutorialNextRollFaces[aiTf++], asRoll: true); DiceSfx.NotifyRoll(); }
+            if (forced.TryGetValue(idx, out var ff)) { dice[idx].SetFace(ff, asRoll: true); DiceSfx.NotifyRoll(); }
             else dice[idx].Roll();
         }
-        if (aiTf > 0) tutorialNextRollFaces.Clear();
+        if (forced.Count > 0) tutorialNextRollFaces.Clear();
         yield return new WaitForSeconds(0.1f);
 
         // ---- TRAIT Pistage (ennemi) : son premier jet de la partie a 2 dés de 10 ----
@@ -6253,8 +6476,8 @@ public class GameManager : MonoBehaviour
             var runeFaces = new[] { DieFace.Two, DieFace.Three, DieFace.Four, DieFace.Five, DieFace.Six, DieFace.Ten };
             var runeFace = runeFaces[aiRng.Next(runeFaces.Length)];
             for (int k = 0; k < 3; k++) dice[indicesToRoll[k]].SetFace(runeFace);
-            hintBanner?.Show($"Runes magiques : la Magicienne invoque un flash de {(int)runeFace} !");
-            uiLog?.Append($"Trait Runes magiques : flash IA de {(int)runeFace}.");
+            hintBanner?.Show($"Runes magiques : la Magicienne invoque un brelan de {(int)runeFace} !");
+            uiLog?.Append($"Trait Runes magiques : brelan IA de {(int)runeFace}.");
             MarkTraitActiveForTurn("runes", isPlayerSide: false);
         }
 
@@ -6291,7 +6514,7 @@ public class GameManager : MonoBehaviour
         {
             currentFlashFace = evalFlashOnly.flashFace;
 
-            JournalAI($"FLASH {DieTag(evalFlashOnly.flashFace)} (+{evalFlashOnly.pointsGained} pts) — doit Clause");
+            JournalAI($"BRELAN {DieTag(evalFlashOnly.flashFace)} (+{evalFlashOnly.pointsGained} pts) — doit confirmer");
 
             // Surlignage orange du trio (visuel uniquement)
             foreach (var i in evalFlashOnly.flashLockIndices) flashVisualIndices.Add(i);
@@ -6327,14 +6550,14 @@ public class GameManager : MonoBehaviour
             }
             aiFlashCancelled = false; // consommé
 
-            // Flash brisé/annulé par un contre-jeu (Corne de sommeil, Coup de table, Clocher, Poison) :
+            // Flash brisé/annulé par un contre-jeu (Corne de sommeil, Tuyau à air, Clocher, Poison) :
             // AIReselectScoringDice a déjà re-verrouillé les singles marquants restants.
             if (!flashStillValid)
             {
                 ClearClauseState();
                 flashVisualIndices.Clear(); // le Flash n'existe plus : plus de surlignage orange
-                hintBanner?.Show("Le Flash de l'IA a été brisé.");
-                uiLog?.Append("Contre-Jeu : Flash IA brisé (dés conservés).");
+                hintBanner?.Show("Le Brelan de l'IA a été brisé.");
+                uiLog?.Append("Contre-Jeu : Brelan IA brisé (dés conservés).");
 
                 // Si le brisement ne laisse AUCUN dé marquant (rien de scoré), le tour de l'IA
                 // est PERDU : elle ne relance PAS l'intégralité de ses dés (ce serait un relancé
@@ -6342,8 +6565,8 @@ public class GameManager : MonoBehaviour
                 // (ex: Flash de 10 → les 10 restants sont re-verrouillés), elle continue normalement.
                 if (turnScore <= 0)
                 {
-                    JournalAI($"Flash brisé — aucun dé marquant, l'IA a raté ce tour{LostPointsSuffix()}.");
-                    uiLog?.Append("Flash IA brisé sans dé marquant restant : tour perdu.");
+                    JournalAI($"Brelan brisé — aucun dé marquant, l'IA a raté ce tour{LostPointsSuffix()}.");
+                    uiLog?.Append("Brelan IA brisé sans dé marquant restant : tour perdu.");
                     turnScore = 0;
                     UpdateUI();
                     CheckWinConditionOnTurnEnded();
@@ -6387,7 +6610,7 @@ public class GameManager : MonoBehaviour
                     pointsFor: i => SinglePoints(dice[i].GetFace())));
 
                 dice[clearIdx].SetClauseSelected(true); // contour VERT du dé qui dégage la Clause
-                JournalAI($"Clause réussie — Flash {DieTag(flashFace)} dégagé avec un {DieTag(clearFace)} (+{SinglePoints(clearFace)} pts)");
+                JournalAI($"Confirmation réussie — Brelan {DieTag(flashFace)} dégagé avec un {DieTag(clearFace)} (+{SinglePoints(clearFace)} pts)");
 
                 // Les éventuels autres dés marquants sont simplement gardés (« Garde un X »).
                 var extraSingles = singlesToLock.Skip(1).ToList();
@@ -6432,7 +6655,7 @@ public class GameManager : MonoBehaviour
                 turnScore += evalSingles.pointsGained;
                 ShowAddScoreFx(evalSingles.pointsGained); // valeur du FLASH sur le « +X »
                 UpdateUI();
-                JournalAI($"FLASH {DieTag(evalSingles.flashFace)} (+{evalSingles.pointsGained} pts)");
+                JournalAI($"BRELAN {DieTag(evalSingles.flashFace)} (+{evalSingles.pointsGained} pts)");
                 SetPhase(Phase.AITurnPlaying);
                 yield break;
             }
@@ -6471,7 +6694,7 @@ public class GameManager : MonoBehaviour
                 turnScore += evalSingles.pointsGained;
                 ShowAddScoreFx(evalSingles.pointsGained); // valeur du FLASH sur le « +X »
                 UpdateUI();
-                JournalAI($"FLASH {DieTag(evalSingles.flashFace)} (+{evalSingles.pointsGained} pts)");
+                JournalAI($"BRELAN {DieTag(evalSingles.flashFace)} (+{evalSingles.pointsGained} pts)");
                 SetPhase(Phase.AITurnPlaying);
                 yield break;
             }
@@ -6554,7 +6777,7 @@ public class GameManager : MonoBehaviour
                     turnScore += 10;
                     ShowAddScoreFx(10); // valeur du dégagement de Clause sur le « +X »
                     UpdateUI();
-                    JournalCurrent($"Clause réussie avec un {DieTag(DieFace.Sun)} (+10 pts)");
+                    JournalCurrent($"Confirmation réussie avec un {DieTag(DieFace.Sun)} (+10 pts)");
                     SetPhase(isAI ? Phase.AITurnPlaying : Phase.Normal);
                     yield break;
                 }
@@ -6572,7 +6795,7 @@ public class GameManager : MonoBehaviour
                 {
                     currentFlashFace = eval.flashFace;
                     ShowAddScoreFx(eval.pointsGained); // valeur du FLASH sur le « +X »
-                    JournalCurrent($"Nouveau FLASH {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit Clause");
+                    JournalCurrent($"Nouveau BRELAN {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit confirmer");
                     yield return new WaitForSeconds(CLAUSE_START_DELAY);
                     indicesToRoll = dice.Select((d, i) => (d, i)).Where(t => t.d != null && !t.d.isLocked).Select(t => t.i).ToList();
                     if (indicesToRoll.Count == 0)
@@ -6601,7 +6824,7 @@ public class GameManager : MonoBehaviour
                     ShowAddScoreFx(eval.pointsGained); // valeur du dégagement de Clause sur le « +X »
                     var clearFace = dice[marking[0]].GetFace();
                     dice[marking[0]].SetClauseSelected(true); // contour VERT sur le dé qui dégage
-                    JournalCurrent($"Clause réussie — Flash {DieTag(currentFlashFace)} dégagé avec un {DieTag(clearFace)} (+{SinglePoints(clearFace)} pts)");
+                    JournalCurrent($"Confirmation réussie — Brelan {DieTag(currentFlashFace)} dégagé avec un {DieTag(clearFace)} (+{SinglePoints(clearFace)} pts)");
                     for (int k = 1; k < marking.Count; k++)
                     {
                         var f = dice[marking[k]].GetFace();
@@ -6615,11 +6838,11 @@ public class GameManager : MonoBehaviour
             bool matchedFlashFace = indicesToRoll.Any(idx => MapFlashableFace(dice[idx].GetFace()) == currentFlashFace);
             if (matchedFlashFace)
             {
-                JournalCurrent($"Clause : la face {DieTag(currentFlashFace)} retombe — relance");
+                JournalCurrent($"Confirmation : la face {DieTag(currentFlashFace)} retombe — relance");
                 if (isAI)
                 {
-                    hintBanner?.Show($"Clause de l'IA : le {DieTag(currentFlashFace)} retombe — elle relance !");
-                    uiLog?.Append($"Clause IA : {(int)currentFlashFace} retombe, relance.");
+                    hintBanner?.Show($"Confirmation de l'IA : le {DieTag(currentFlashFace)} retombe — elle relance !");
+                    uiLog?.Append($"Confirmation IA : {(int)currentFlashFace} retombe, relance.");
                 }
                 yield return new WaitForSeconds(CLAUSE_REPEAT_DELAY);
                 continue;
@@ -6630,7 +6853,7 @@ public class GameManager : MonoBehaviour
             {
                 estocRetryUsed = true;
                 hintBanner?.Show("Coup d'estoc : la Chevalière relance le dé perdant !");
-                uiLog?.Append("Trait Coup d'estoc : relance exceptionnelle de la Clause IA.");
+                uiLog?.Append("Trait Coup d'estoc : relance exceptionnelle de la Confirmation IA.");
                 MarkTraitActiveForTurn("estoc", isPlayerSide: false);
                 yield return new WaitForSeconds(CLAUSE_REPEAT_DELAY);
                 continue;
@@ -6639,8 +6862,8 @@ public class GameManager : MonoBehaviour
             // Wimpout
             // Joueur : le score reste affiché (« en péril ») et peut encore être sauvé.
             // IA : perte immédiate.
-            if (!isAI) { JournalPlayer($"Clause échouée, le joueur a raté ce tour{LostPointsSuffix()}."); MarkPlayerTurnScoreAtRisk(); }
-            else { JournalAI($"Clause échouée, l'IA a raté ce tour{LostPointsSuffix()}."); turnScore = 0; UpdateUI(); }
+            if (!isAI) { JournalPlayer($"Confirmation échouée, le joueur a raté ce tour{LostPointsSuffix()}."); MarkPlayerTurnScoreAtRisk(); }
+            else { JournalAI($"Confirmation échouée, l'IA a raté ce tour{LostPointsSuffix()}."); turnScore = 0; UpdateUI(); }
             if (isAI)
             {
                 CheckWinConditionOnTurnEnded();
@@ -6684,7 +6907,7 @@ public class GameManager : MonoBehaviour
         Turn chaser = (challenger == Turn.Player) ? Turn.AI : Turn.Player;
 
         // Le CHALLENGER creuse encore l'écart pendant son propre tour (bank, ou gain instantané
-        // d'artefact type Loto post mortem) : la cible doit suivre son score, sinon l'IA pourrait
+        // d'artefact type Bingo post-mortem) : la cible doit suivre son score, sinon l'IA pourrait
         // « gagner » en dépassant une cible périmée (score affiché 345, objectif resté à 320).
         if (currentTurn == challenger)
         {
@@ -6782,7 +7005,7 @@ public class GameManager : MonoBehaviour
         //  · défaite contre le BOSS (dernier palier) — la campagne se termine.
         // Dans les deux cas la Résurrection reste possible (gérée par AdvanceToNextOpponentOrPalier).
         bool isBossFight = palierIndex >= GetPalierCount() - 1;
-        // Chemin boisé : concession sans perte de vie → jamais un game over (et jamais contre le Boss).
+        // Clefs du croquemort : concession sans perte de vie → jamais un game over (et jamais contre le Boss).
         bool willBeGameOver = !concedeNoLifeLoss && ((defeatsCount + 1) >= 3 || isBossFight);
         if (willBeGameOver)
         {
@@ -6914,7 +7137,7 @@ public class GameManager : MonoBehaviour
     }
 
     // Les ensembles de verrous peuvent contenir des index périmés quand un artefact
-    // déverrouille/transforme des dés (Fortifiant, Miroir, Corne…). On les resynchronise
+    // déverrouille/transforme des dés (Fortifiant, Miroir brisé, Corne…). On les resynchronise
     // sur l'état réel des dés avant tout calcul d'éligibilité ou de boutons.
     void PurgeStaleLockSets()
     {
@@ -7056,7 +7279,8 @@ public class GameManager : MonoBehaviour
     void RefreshRewardPhaseText()
     {
         string msg = awaitingTraitPick    ? traitPickMessage
-                   : awaitingArtifactPick ? (IsInventoryFull() ? inventoryFullMessage : artifactPickMessage)
+                   : awaitingArtifactPick ? (pickBannerOverride
+                                             ?? (IsInventoryFull() ? inventoryFullMessage : artifactPickMessage))
                    : null;
         bool on = msg != null;
 
@@ -7397,20 +7621,20 @@ public class GameManager : MonoBehaviour
 
             if (eligibleLockIndices.Count > 0)
             {
-                ShowAction("Clause : sélectionne le dé marquant pour dégager le Flash, ou ROLL pour retenter.");
+                ShowAction("Confirmation : sélectionne le dé marquant pour dégager le Brelan, ou ROLL pour retenter.");
                 SetPhase(Phase.Clause);
             }
             else if (matchedFlashFace)
             {
-                JournalPlayer($"Clause : la face {DieTag(currentFlashFace)} retombe — relance");
-                ShowAction($"Clause : {DieTag(currentFlashFace)} retombe — appuie sur ROLL pour continuer.");
+                JournalPlayer($"Confirmation : la face {DieTag(currentFlashFace)} retombe — relance");
+                ShowAction($"Confirmation : {DieTag(currentFlashFace)} retombe — appuie sur ROLL pour continuer.");
                 SetPhase(Phase.Clause);
             }
             else
             {
                 // Pas de points et pas de retombée sur la face du Flash → wimpout
                 MarkPlayerTurnScoreAtRisk();
-                ShowAction("Wimpout (Clause).");
+                ShowAction("Tour Perdu (Confirmation).");
                 SetPhase(Phase.WaitEnd);
             }
         }
@@ -7424,7 +7648,7 @@ public class GameManager : MonoBehaviour
             else
             {
                 MarkPlayerTurnScoreAtRisk();
-                ShowAction("Toujours aucun point — Wimpout.");
+                ShowAction("Toujours aucun point — Tour Perdu.");
                 SetPhase(Phase.WaitEnd);
             }
         }
@@ -7517,6 +7741,12 @@ public class GameManager : MonoBehaviour
         awaitingArtifactPick = false;
         SetButtonsAs123(false);
 
+        // Une confirmation DETRUIRE/RELANCE en attente ne survit pas à la phase.
+        pendingPickSacrifice = PickSacrifice.None;
+        if (pickBannerCo != null) { StopCoroutine(pickBannerCo); pickBannerCo = null; }
+        pickBannerOverride = null;
+        SetArtifactPickButtonsVisible(false);
+
         // La consigne s'efface et les boutons d'action réapparaissent. Si une phase d'obtention
         // supplémentaire suit, EnterArtifactPick les remasquera aussitôt.
         RefreshRewardPhaseText();
@@ -7580,8 +7810,31 @@ public class GameManager : MonoBehaviour
         EndMatch(AI_NAME);
     }
 
+    // Tutoriel : un seul adversaire, toujours le même (cherché par son nom dans la librairie).
+    [Header("Tutoriel")]
+    [Tooltip("Nom (dans l'Enemy Library) de l'unique adversaire du tutoriel.")]
+    public string tutorialEnemyName = "Le Tavernier";
+
+    PalierConfig.EnemyInfo TutorialEnemy()
+    {
+        if (enemyLibrary == null || enemyLibrary.allEnemies == null) return null;
+        string wanted = (tutorialEnemyName ?? "").Trim();
+        foreach (var e in enemyLibrary.allEnemies)
+            if (e != null && string.Equals((e.name ?? "").Trim(), wanted, StringComparison.OrdinalIgnoreCase))
+                return e;
+        Debug.LogWarning($"GameManager : adversaire du tutoriel « {tutorialEnemyName} » introuvable dans l'Enemy Library.", this);
+        return null;
+    }
+
     PalierConfig.EnemyInfo PickEnemy(int pIndex, int eIndex)
     {
+        // 0) Tutoriel : toujours le même adversaire, quels que soient palier et index.
+        if (tutorialMode)
+        {
+            var tuto = TutorialEnemy();
+            if (tuto != null) return tuto;
+        }
+
         // 1) Si la config Palier a un ennemi à cet index, on le prend
         var fromPalier = (palierConfig != null) ? palierConfig.GetEnemy(pIndex, eIndex) : null;
         if (fromPalier != null && fromPalier.portrait != null) return fromPalier;
@@ -7759,6 +8012,238 @@ public class GameManager : MonoBehaviour
 
             devDestroyCurrentArtifactButton.interactable = inPick && invOpen && hasAny;
         }
+
+        SetArtifactPickButtonsVisible(inPick);
+    }
+
+    // ===================== PHASE D'ARTEFACT : PASSER / DETRUIRE / RELANCE =====================
+
+    // Les boutons manquants sont clonés depuis ROLL / BANK / NEXT : même style, même place.
+    // Ces derniers étant masqués pendant le choix d'artefact, les emplacements sont libres.
+    void SetupArtifactPickButtons()
+    {
+        if (!artifactPassButton)    artifactPassButton    = ClonePickButton(rollButton,     "ArtifactPassButton",    "PASSER");
+        if (!artifactDestroyButton) artifactDestroyButton = ClonePickButton(bankButton,     "ArtifactDestroyButton", "DETRUIRE");
+        if (!artifactRerollButton)  artifactRerollButton  = ClonePickButton(endRoundButton, "ArtifactRerollButton",  "RELANCE");
+
+        FitPickButtonLabels();
+
+        if (artifactPassButton)    artifactPassButton.onClick.AddListener(OnPressPickPass);
+        if (artifactDestroyButton) artifactDestroyButton.onClick.AddListener(() => ArmPickSacrifice(PickSacrifice.Destroy));
+        if (artifactRerollButton)  artifactRerollButton.onClick.AddListener(() => ArmPickSacrifice(PickSacrifice.Reroll));
+
+        SetArtifactPickButtonsVisible(false);
+    }
+
+    Button ClonePickButton(Button template, string objectName, string label)
+    {
+        if (!template) return null;
+        var go = Instantiate(template.gameObject, template.transform.parent);
+        go.name = objectName;
+        var b = go.GetComponent<Button>();
+        b.onClick = new Button.ButtonClickedEvent(); // aucun appel hérité de l'original
+        b.interactable = true;
+        var labelText = go.GetComponentInChildren<TMP_Text>(true);
+        if (labelText) labelText.text = label;
+        go.SetActive(false);
+        clonedPickLabels.Add(labelText);
+        return b;
+    }
+
+    // Libellés des boutons clonés : ils sont plus longs que ROLL/BANK/NEXT. On borne la zone de
+    // texte à l'intérieur du bouton, on laisse TMP trouver la taille qui tient, puis on applique
+    // la PLUS PETITE des trois à tous pour qu'ils restent homogènes.
+    readonly List<TMP_Text> clonedPickLabels = new List<TMP_Text>();
+    [Tooltip("Marge horizontale (fraction de la largeur du bouton, de chaque côté) laissée " +
+             "autour du texte des boutons PASSER / DETRUIRE / RELANCE.")]
+    [Range(0f, 0.3f)] public float pickButtonLabelPadding = 0.1f;
+
+    void FitPickButtonLabels()
+    {
+        foreach (var t in clonedPickLabels)
+        {
+            if (!t) continue;
+            var btnRt = t.GetComponentInParent<Button>(true).transform as RectTransform;
+            var rt = t.rectTransform;
+            float pad = btnRt.rect.width * pickButtonLabelPadding;
+
+            if (rt.anchorMin.x == rt.anchorMax.x)
+                rt.sizeDelta = new Vector2(Mathf.Min(rt.sizeDelta.x, btnRt.rect.width - 2f * pad), rt.sizeDelta.y);
+            else
+            {
+                rt.offsetMin = new Vector2(Mathf.Max(rt.offsetMin.x, pad), rt.offsetMin.y);
+                rt.offsetMax = new Vector2(Mathf.Min(rt.offsetMax.x, -pad), rt.offsetMax.y);
+            }
+
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.fontSizeMax = t.fontSize;
+            t.fontSizeMin = Mathf.Min(8f, t.fontSize);
+            t.enableAutoSizing = true; // garantit déjà que chaque texte tient dans son bouton
+        }
+    }
+
+    // Appelé à la première apparition (TMP ne calcule pas l'auto-taille d'un objet inactif) :
+    // aligne les trois libellés sur la plus petite taille trouvée.
+    bool pickLabelsUniformized;
+    void UniformizePickButtonLabels()
+    {
+        if (pickLabelsUniformized) return;
+        float common = float.MaxValue;
+        foreach (var t in clonedPickLabels)
+        {
+            if (!t || !t.gameObject.activeInHierarchy) return; // réessaie à la prochaine apparition
+            t.ForceMeshUpdate();
+            common = Mathf.Min(common, t.fontSize);
+        }
+        if (common == float.MaxValue) return;
+
+        foreach (var t in clonedPickLabels)
+        {
+            t.enableAutoSizing = false;
+            t.fontSize = common;
+        }
+        pickLabelsUniformized = true;
+    }
+
+    void SetArtifactPickButtonsVisible(bool inPick)
+    {
+        // Le tutoriel scripte ses propres phases de choix : on ne lui ajoute rien.
+        bool show = inPick && !tutorialMode;
+        bool hasAny = playerInventory != null && playerInventory.Count > 0;
+
+        if (artifactPassButton) artifactPassButton.gameObject.SetActive(show);
+        if (artifactDestroyButton)
+        {
+            artifactDestroyButton.gameObject.SetActive(show);
+            artifactDestroyButton.interactable = show && hasAny;
+        }
+        if (artifactRerollButton)
+        {
+            artifactRerollButton.gameObject.SetActive(show);
+            artifactRerollButton.interactable = show && hasAny;
+        }
+
+        if (show) UniformizePickButtonLabels();
+    }
+
+    void OnPressPickPass()
+    {
+        if (!awaitingArtifactPick) return;
+        pendingPickSacrifice = PickSacrifice.None;
+        OnPressSkipArtifactPick();
+    }
+
+    // DETRUIRE / RELANCE : arme l'action, la confirmation se fait en glissant la carte
+    // d'inventaire sur la table (voir TryUseArtifactFromInventory → ConfirmPickSacrifice).
+    // Un second appui sur le même bouton annule.
+    void ArmPickSacrifice(PickSacrifice kind)
+    {
+        if (!awaitingArtifactPick) return;
+
+        if (pendingPickSacrifice == kind)
+        {
+            pendingPickSacrifice = PickSacrifice.None;
+            ShowPickBanner("Action annulée.", pickResultMessageDuration);
+            return;
+        }
+
+        if (playerInventory == null || playerInventory.Count == 0)
+        {
+            ShowPickBanner(kind == PickSacrifice.Destroy
+                ? "Aucun artefact à détruire."
+                : "Il faut un artefact à sacrifier pour relancer le choix.", pickResultMessageDuration);
+            return;
+        }
+
+        pendingPickSacrifice = kind;
+        if (inventoryUI && !inventoryUI.IsOpen) inventoryUI.Show(); // la carte à glisser
+        ShowPickBanner(kind == PickSacrifice.Destroy ? pickDestroyConfirmMessage : pickRerollConfirmMessage, 0f);
+    }
+
+    // Remplace la consigne de phase dans le bandeau. duration > 0 : la consigne revient ensuite ;
+    // duration = 0 : le message reste jusqu'au prochain changement.
+    void ShowPickBanner(string msg, float duration)
+    {
+        if (pickBannerCo != null) { StopCoroutine(pickBannerCo); pickBannerCo = null; }
+        pickBannerOverride = msg;
+        RefreshRewardPhaseText();
+        if (duration > 0f) pickBannerCo = StartCoroutine(ClearPickBannerAfter(msg, duration));
+    }
+
+    IEnumerator ClearPickBannerAfter(string msg, float duration)
+    {
+        yield return new WaitForSecondsRealtime(duration);
+        pickBannerCo = null;
+        if (pickBannerOverride != msg) yield break;
+        pickBannerOverride = null;
+        RefreshRewardPhaseText();
+    }
+
+    // Carte d'inventaire déposée sur la table pendant le choix d'artefact.
+    // Retourne true si l'artefact a été consommé (joue l'animation de destruction).
+    bool ConfirmPickSacrifice(int inventoryIndex)
+    {
+        if (pendingPickSacrifice == PickSacrifice.None)
+        {
+            ShowPickBanner("Appuie d'abord sur DETRUIRE ou RELANCE pour sacrifier un artefact.",
+                           pickResultMessageDuration);
+            return false;
+        }
+
+        var kind = pendingPickSacrifice;
+        var art = playerInventory != null ? playerInventory.GetAt(inventoryIndex) : null;
+        if (!art)
+        {
+            ShowPickBanner("Aucun artefact à cet emplacement.", pickResultMessageDuration);
+            return false;
+        }
+        string name = art.displayName;
+
+        // Retrait de l'inventaire (par l'UI si c'est la carte affichée : l'index y est recalé).
+        if (inventoryUI && inventoryUI.CurrentIndex == inventoryIndex) inventoryUI.TryDestroyCurrent();
+        else { playerInventory.RemoveAt(inventoryIndex); inventoryUI?.RefreshNow(); }
+        inventoryDots?.Refresh();
+        pendingPickSacrifice = PickSacrifice.None;
+
+        if (kind == PickSacrifice.Destroy)
+        {
+            // Sacrifice : détruire un artefact retire UNE défaite (s'il y en a).
+            string msg;
+            if (defeatsCount > 0)
+            {
+                defeatsCount--;
+                msg = $"« {name} » détruit : une défaite vous est retirée ({defeatsCount}/3) !";
+                RefreshCampaignUI();
+            }
+            else msg = $"« {name} » détruit.";
+
+            uiLog?.Append($"Phase d'artefact : {name} détruit (défaites : {defeatsCount}/3).");
+            ShowPickBanner(msg, pickResultMessageDuration);
+            RefreshArtifactPickActionButtons();
+            ApplyButtonsState();
+            if (!IsInventoryFull() && turnLabel) turnLabel.text = "Choisis un artefact en cliquant sur sa carte.";
+        }
+        else
+        {
+            uiLog?.Append($"Phase d'artefact : {name} sacrifié, choix relancé.");
+            RerollArtifactOffer();
+            ShowPickBanner($"« {name} » sacrifié : nouveau choix d'artefacts !", pickResultMessageDuration);
+        }
+        return true;
+    }
+
+    // Remplace les cartes proposées par un nouveau tirage, sans quitter la phase.
+    void RerollArtifactOffer()
+    {
+        int count = offeredArtifacts.Count > 0 ? offeredArtifacts.Count : 3;
+
+        if (artifactTooltip) artifactTooltip.Hide();
+        foreach (var v in offeredCardViews) if (v) SafeDestroy.Now(v);
+        offeredCardViews.Clear();
+        offeredArtifacts.Clear();
+
+        awaitingArtifactPick = false; // EnterArtifactPick refuse de rouvrir une phase ouverte
+        EnterArtifactPick(count);
     }
 
     // Appelé par InventoryUI quand on ouvre/ferme le panneau
@@ -7896,9 +8381,9 @@ public class GameManager : MonoBehaviour
                 currentFlashFace = eval.flashFace;
                 flashPendingResolution = true;
                 UpdateUI();
-                JournalPlayer($"Dé relancé : FLASH {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit Clause");
+                JournalPlayer($"Dé relancé : BRELAN {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit confirmer");
                 FillEligibleFromIndices(unlocked.Where(i => !eval.flashLockIndices.Contains(i)).ToList());
-                ShowAction($"FLASH {DieTag(currentFlashFace)} (via artefact).");
+                ShowAction($"BRELAN {DieTag(currentFlashFace)} (via artefact).");
                 SetPhase(Phase.Clause);
                 yield break;
             }
@@ -7907,8 +8392,8 @@ public class GameManager : MonoBehaviour
 
             if (eligibleLockIndices.Count > 0)
             {
-                JournalPlayer("Dé relancé : Clause à dégager");
-                ShowAction($"Clause : sélectionne un {ScoringFacesTag()} pour dégager le Flash, ou ROLL pour retenter.");
+                JournalPlayer("Dé relancé : Confirmation à dégager");
+                ShowAction($"Confirmation : sélectionne un {ScoringFacesTag()} pour dégager le Brelan, ou ROLL pour retenter.");
                 SetPhase(Phase.Clause);
             }
             else
@@ -7916,15 +8401,15 @@ public class GameManager : MonoBehaviour
                 bool matchedFlashFace = unlocked.Any(i => MapFlashableFace(dice[i].GetFace()) == currentFlashFace);
                 if (matchedFlashFace)
                 {
-                    JournalPlayer($"Clause : la face {DieTag(currentFlashFace)} retombe — relance");
-                    ShowAction($"Clause : {DieTag(currentFlashFace)} retombe — appuie sur ROLL pour continuer.");
+                    JournalPlayer($"Confirmation : la face {DieTag(currentFlashFace)} retombe — relance");
+                    ShowAction($"Confirmation : {DieTag(currentFlashFace)} retombe — appuie sur ROLL pour continuer.");
                     SetPhase(Phase.Clause);
                 }
                 else
                 {
-                    JournalPlayer($"Clause échouée, le joueur a raté ce tour{LostPointsSuffix()}.");
+                    JournalPlayer($"Confirmation échouée, le joueur a raté ce tour{LostPointsSuffix()}.");
                     MarkPlayerTurnScoreAtRisk();
-                    ShowAction("Wimpout (Clause).");
+                    ShowAction("Tour Perdu (Confirmation).");
                     SetPhase(Phase.WaitEnd);
                 }
             }
@@ -7940,10 +8425,10 @@ public class GameManager : MonoBehaviour
                 currentFlashFace = eval.flashFace;
                 flashPendingResolution = true;
                 UpdateUI();
-                JournalPlayer($"Dé relancé : FLASH {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit Clause");
+                JournalPlayer($"Dé relancé : BRELAN {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit confirmer");
                 FillEligibleFromIndices(unlocked.Where(i => !eval.flashLockIndices.Contains(i)).ToList());
                 SetPhase(Phase.Clause);
-                ShowAction($"FLASH {DieTag(currentFlashFace)} (via artefact) — Clause.");
+                ShowAction($"BRELAN {DieTag(currentFlashFace)} (via artefact) — Confirmation.");
                 yield break;
             }
 
@@ -7965,7 +8450,7 @@ public class GameManager : MonoBehaviour
                 // Aucun point nulle part → wimpout immédiat
                 JournalPlayer($"Dé relancé sans succès, le joueur a raté ce tour{LostPointsSuffix()}.");
                 MarkPlayerTurnScoreAtRisk();
-                ShowAction("Wimpout — tour terminé.");
+                ShowAction("Tour Perdu — fin du tour.");
                 SetPhase(Phase.WaitEnd);
             }
         }
@@ -8036,12 +8521,12 @@ public class GameManager : MonoBehaviour
             flashPendingResolution = true;
             UpdateUI();
 
-            JournalPlayer($"Coup rejoué : FLASH {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit Clause");
+            JournalPlayer($"Coup rejoué : BRELAN {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit confirmer");
 
             // Après Flash, étape Clause
             FillEligibleFromIndices(lastRolledIndices.Where(i => !eval.flashLockIndices.Contains(i)).ToList());
             SetPhase(Phase.Clause);
-            ShowAction($"FLASH {DieTag(currentFlashFace)} — Clause.");
+            ShowAction($"BRELAN {DieTag(currentFlashFace)} — Confirmation.");
             yield break;
         }
 
@@ -8059,7 +8544,7 @@ public class GameManager : MonoBehaviour
             // Wimpout : le score conservé est perdu (risque du relancé), récupérable via Os du Tricheur
             JournalPlayer($"Coup rejoué sans succès, le joueur a raté ce tour{LostPointsSuffix()}.");
             MarkPlayerTurnScoreAtRisk();
-            ShowAction("Wimpout.");
+            ShowAction("Tour Perdu.");
             SetPhase(Phase.WaitEnd);
         }
 
@@ -8070,6 +8555,10 @@ public class GameManager : MonoBehaviour
     // Retourne true si l'artefact a réellement été joué (usage accepté).
     public bool TryUseArtifactFromInventory(int inventoryIndex)
     {
+        // Pendant le choix d'artefact, déposer une carte sur la table confirme DETRUIRE / RELANCE.
+        if (awaitingArtifactPick && !tutorialMode)
+            return ConfirmPickSacrifice(inventoryIndex);
+
         // Si tu as intégré le système ArtifactPowers (étape précédente) :
         if (artifactPowers != null)
         {
@@ -8168,10 +8657,10 @@ public class GameManager : MonoBehaviour
             currentFlashFace = eval.flashFace;
             flashPendingResolution = true;
             UpdateUI();
-            JournalPlayer($"Tour rejoué : FLASH {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit Clause");
+            JournalPlayer($"Tour rejoué : BRELAN {DieTag(currentFlashFace)} (+{eval.pointsGained} pts) — doit confirmer");
             FillEligibleFromIndices(lastRolledIndices.Where(i => !eval.flashLockIndices.Contains(i)).ToList());
             SetPhase(Phase.Clause);
-            ShowAction($"FLASH {DieTag(currentFlashFace)} — Clause.");
+            ShowAction($"BRELAN {DieTag(currentFlashFace)} — Confirmation.");
             yield break;
         }
 
@@ -8186,7 +8675,7 @@ public class GameManager : MonoBehaviour
         {
             JournalPlayer($"Tour rejoué sans succès, le joueur a raté ce tour{LostPointsSuffix()}.");
             MarkPlayerTurnScoreAtRisk();
-            ShowAction("Wimpout.");
+            ShowAction("Tour Perdu.");
             SetPhase(Phase.WaitEnd);
         }
         UpdateUI();
@@ -8210,13 +8699,13 @@ public class GameManager : MonoBehaviour
     public void Artifact_CreateTenFlash()
     {
         if (!CanCreateTenFlashNow())
-        { hintBanner?.Show("Sacrifice humain : impossible de créer un flash maintenant."); return; }
+        { hintBanner?.Show("Sacrifice humain : impossible de créer un brelan maintenant."); return; }
 
         var pick = Enumerable.Range(0, dice.Count)
             .Where(i => dice[i] != null && !dice[i].isLocked)
             .Take(3).ToList();
         foreach (var i in pick) dice[i].SetFace(DieFace.Ten);
-        JournalPlayerAction("Sacrifice humain : un FLASH de 10 se matérialise !");
+        JournalPlayerAction("Sacrifice humain : un BRELAN de 10 se matérialise !");
         Artifacts_CreateFlashFromIndices(pick, DieFace.Ten);
     }
 
@@ -8332,7 +8821,7 @@ public class GameManager : MonoBehaviour
 
     // ===================== ARTEFACTS LÉGENDAIRES =====================
 
-    // Chemin boisé : concède le combat en cours (compté comme perdu) SANS perdre de vie.
+    // Clefs du croquemort : concède le combat en cours (compté comme perdu) SANS perdre de vie.
     // Interdit contre le Boss (dernier palier).
     public bool CanConcedeMatchNow()
     {
@@ -8345,12 +8834,12 @@ public class GameManager : MonoBehaviour
     public void Artifact_ConcedeMatchNoLife()
     {
         if (!CanConcedeMatchNow())
-        { hintBanner?.Show("Chemin boisé : inutilisable ici (ou contre le Boss)."); return; }
+        { hintBanner?.Show("Clefs du croquemort : inutilisable ici (ou contre le Boss)."); return; }
 
         concedeNoLifeLoss = true;
-        JournalPlayerAction("Chemin boisé : combat abandonné (sans perte de vie).");
-        hintBanner?.Show("Chemin boisé : vous quittez ce combat sans perdre de vie.");
-        uiLog?.Append("Chemin boisé : combat concédé, aucune vie perdue.");
+        JournalPlayerAction("Clefs du croquemort : combat abandonné (sans perte de vie).");
+        hintBanner?.Show("Clefs du croquemort : vous quittez ce combat sans perdre de vie.");
+        uiLog?.Append("Clefs du croquemort : combat concédé, aucune vie perdue.");
         EndMatch(AI_NAME); // traité comme une défaite, mais concedeNoLifeLoss neutralise la perte de vie
     }
 
@@ -8395,17 +8884,17 @@ public class GameManager : MonoBehaviour
             else dice[i].SetFace(UnityEngine.Random.value < 0.5f ? DieFace.Ten : DieFace.Five);
         }
 
-        Artifacts_ReevaluateAfterDiceChanged("Alignement cosmique : les dés deviennent 10, 5 et un Sun !");
+        Artifacts_ReevaluateAfterDiceChanged("Alignement cosmique : les dés deviennent 10, 5 et un Soleil !");
     }
 
-    // Loto post mortem : gain instantané de 150 points au score du joueur, PUIS FIN DU TOUR.
+    // Bingo post-mortem : gain instantané de 150 points au score du joueur, PUIS FIN DU TOUR.
     //
     // Règle : le gain ne tient pas compte du score du tour en cours — celui-ci est ANNULÉ et
     // le tour passe immédiatement à l'adversaire. Auparavant le joueur encaissait les 150 pts
     // puis continuait à jouer le même tour : il pouvait ainsi déclencher la phase finale avec
     // 320 pts, continuer, banquer à 345 — et le « score à atteindre » restait figé à 320
     // (CheckWinConditionOnTurnEnded n'actualise la cible que pendant le tour du POURSUIVANT).
-    public void Artifact_LotoPostMortem()
+    public void Artifact_BingoPostMortem()
     {
         if (IsMatchOverOrScreen()) return;
 
@@ -8421,12 +8910,12 @@ public class GameManager : MonoBehaviour
         ClearClauseState();
 
         JournalPlayerAction(sacrificed > 0
-            ? $"Loto post mortem : +150 pts (score du tour annulé : {sacrificed} pts) — fin du tour"
-            : "Loto post mortem : +150 pts — fin du tour");
+            ? $"Bingo post-mortem : +150 pts (score du tour annulé : {sacrificed} pts) — fin du tour"
+            : "Bingo post-mortem : +150 pts — fin du tour");
         hintBanner?.Show(sacrificed > 0
-            ? $"Loto post mortem : +150 points ! Le score du tour ({sacrificed}) est annulé, le tour se termine."
-            : "Loto post mortem : +150 points ! Le tour se termine.");
-        uiLog?.Append($"Loto post mortem : +150 pts, score du tour annulé ({sacrificed}), fin du tour.");
+            ? $"Bingo post-mortem : +150 points ! Le score du tour ({sacrificed}) est annulé, le tour se termine."
+            : "Bingo post-mortem : +150 points ! Le tour se termine.");
+        uiLog?.Append($"Bingo post-mortem : +150 pts, score du tour annulé ({sacrificed}), fin du tour.");
         UpdateUI();
 
         // Un gain de 150 peut déclencher (ou faire progresser) la phase finale.
@@ -8490,8 +8979,8 @@ public class GameManager : MonoBehaviour
             .ToList();
 
         FillEligibleFromIndices(remaining); // singles sur le reste des dés
-        JournalPlayerAction($"FLASH {DieTag(currentFlashFace)} (+{pts} pts) via artefact — doit Clause");
-        ShowAction($"FLASH {DieTag(currentFlashFace)} — sélectionne {ScoringFacesTag()} ou ROLL pour continuer la Clause.");
+        JournalPlayerAction($"BRELAN {DieTag(currentFlashFace)} (+{pts} pts) via artefact — doit confirmer");
+        ShowAction($"BRELAN {DieTag(currentFlashFace)} — sélectionne {ScoringFacesTag()} ou ROLL pour continuer la Confirmation.");
         SetPhase(Phase.Clause);
     }
 
@@ -8528,7 +9017,7 @@ public class GameManager : MonoBehaviour
                         .Where(t => t.d != null && !t.d.isLocked)
                         .Select(t => t.i).ToList();
 
-        // 1) Un contre-jeu/transfo (ex: Miroir) peut avoir CRÉÉ un FLASH parmi les dés libres :
+        // 1) Un contre-jeu/transfo (ex: Miroir brisé) peut avoir CRÉÉ un FLASH parmi les dés libres :
         //    on le détecte et on le déclenche en priorité (3 identiques, ou paire + SUN).
         if (!flashPendingResolution)
         {
@@ -8549,17 +9038,17 @@ public class GameManager : MonoBehaviour
         FillEligibleFromIndices(unlocked);
 
         // 1bis) Clause ACTIVE : si un dé libre correspond MAINTENANT à la face du Flash (ex :
-        //       amené par le Miroir) sans être marquant, on confirme que la Clause peut se
+        //       amené par le Miroir brisé) sans être marquant, on confirme que la Clause peut se
         //       poursuivre — le joueur relance (ROLL) les dés restants.
         if (flashPendingResolution && phase == Phase.Clause && eligibleLockIndices.Count == 0)
         {
             bool matchesFlash = unlocked.Any(i => MapFlashableFace(dice[i].GetFace()) == currentFlashFace);
             if (matchesFlash)
-                ShowAction($"La face {DieTag(currentFlashFace)} est de retour — appuie sur ROLL pour continuer la Clause.");
+                ShowAction($"La face {DieTag(currentFlashFace)} est de retour — appuie sur ROLL pour continuer la Confirmation.");
         }
 
         // 1ter) Sauvetage de Clause : le tour a wimpouté en Clause, mais une transformation
-        //       (Miroir…) vient de ramener la face du dernier Flash sur un dé libre → on RÉ-ARME
+        //       (Miroir brisé…) vient de ramener la face du dernier Flash sur un dé libre → on RÉ-ARME
         //       la Clause pour permettre au joueur de RELANCER, comme si la face était retombée.
         if (phase == Phase.WaitEnd && !flashPendingResolution && lastFlashValid
             && eligibleLockIndices.Count == 0)
@@ -8572,8 +9061,8 @@ public class GameManager : MonoBehaviour
                 currentFlashFace = lastFlashFace;
                 flashPendingResolution = true;
                 SetPhase(Phase.Clause);
-                ShowAction($"La face {DieTag(currentFlashFace)} est ramenée — appuie sur ROLL pour continuer la Clause !");
-                JournalPlayer($"Clause relancée : la face {DieTag(currentFlashFace)} est ramenée");
+                ShowAction($"La face {DieTag(currentFlashFace)} est ramenée — appuie sur ROLL pour continuer la Confirmation !");
+                JournalPlayer($"Confirmation relancée : la face {DieTag(currentFlashFace)} est ramenée");
                 if (!string.IsNullOrEmpty(banner)) JournalPlayerAction(banner);
                 ApplyButtonsState();
                 UpdateUI();
@@ -8598,7 +9087,7 @@ public class GameManager : MonoBehaviour
         // reste ouvert pour le tenter). Sans ça, l'état Normal + Flash bloque tous les boutons.
         if (flashPendingResolution && phase == Phase.Normal)
         {
-            uiLog?.Append("État corrigé : Flash en attente → retour en Clause.");
+            uiLog?.Append("État corrigé : Brelan en attente → retour en Confirmation.");
             SetPhase(Phase.Clause);
         }
 
@@ -8700,7 +9189,7 @@ public class GameManager : MonoBehaviour
             if (loveIdx >= 0 && rolledIndices.Contains(loveIdx) && evalFlashFace == loveFilterTarget)
             {
                 turnScore += 10;
-                hintBanner?.Show("Filtre d’amour : +10 bonus (flash créé).");
+                hintBanner?.Show("Filtre d’amour : +10 bonus (brelan créé).");
                 loveFilterBonusArmed = false;
                 UpdateUI();
             }
@@ -8727,25 +9216,25 @@ public class GameManager : MonoBehaviour
         UpdateUI();
     }
 
-    // Filtre d'amour : +30% sur la bank de CE tour (au lieu d'un bonus fixe).
-    // Réutilise le système de modificateur de score ; ne remplace pas un mod déjà actif.
-    public void Artifacts_ActivateLoveFilterBankBonus(float multiplier = 1.3f)
-    {
-        if (_scoreMod.IsActive)
-        {
-            hintBanner?.Show("Filtre d’amour : un modificateur de score est déjà actif — bonus non appliqué.");
-            uiLog?.Append("Filtre d’amour : bonus ×1.3 ignoré (mod déjà actif).");
-            return;
-        }
+    // ===== Filtre d'amour : +30 % sur le score FINAL du tour =====
+    // Bonus À PART du modificateur de score (_scoreMod) : ce dernier n'accepte qu'un seul mod à
+    // la fois, et le Filtre aurait été refusé dès qu'un Dot de mariage ou un Livre des comptes
+    // était actif. Ici il se CUMULE : appliqué en dernier, sur le score déjà modifié — c'est bien
+    // « le score total final » du tour. Effacé à chaque frontière de tour (ClearScoreModifier).
+    float loveFilterBankBonusPct;
+    public bool HasLoveFilterBankBonus => loveFilterBankBonusPct > 0f;
 
-        ActivateScoreModifier(new ActiveScoreMod
-        {
-            mode = ActiveScoreMod.Mode.MarriageDot, // simple multiplicateur "pur"
-            multiplier = multiplier
-        });
-        hintBanner?.Show($"Filtre d’amour : +{Mathf.RoundToInt((multiplier - 1f) * 100)}% sur la bank de ce tour !");
-        uiLog?.Append($"Filtre d’amour : bonus ×{multiplier:0.##} sur la bank du tour.");
+    public void Artifacts_ActivateLoveFilterBankBonus(float bonusPct = 0.30f)
+    {
+        loveFilterBankBonusPct = Mathf.Max(loveFilterBankBonusPct, bonusPct);
+        int pct = Mathf.RoundToInt(loveFilterBankBonusPct * 100f);
+        hintBanner?.Show($"Filtre d’amour : brelan créé — +{pct}% sur le score final de ce tour !");
+        uiLog?.Append($"Filtre d’amour : +{pct}% sur la bank du tour.");
+        UpdateUI();
     }
+
+    int ApplyLoveFilterBonus(int score) =>
+        loveFilterBankBonusPct > 0f ? Mathf.RoundToInt(score * (1f + loveFilterBankBonusPct)) : score;
 
     // Appelle cette routine pour "rouler" le dé d'ajout maintenant, avec variantes.
     // forcedFace: null = roll aléatoire ; sinon impose la face
@@ -8820,7 +9309,7 @@ public class GameManager : MonoBehaviour
             if (bonusIfFlash && eval.flashFace == bonusFlashTarget)
             {
                 turnScore += 10;
-                hintBanner?.Show("Filtre d’amour : +10 bonus (flash créé).");
+                hintBanner?.Show("Filtre d’amour : +10 bonus (brelan créé).");
                 UpdateUI();
             }
 
@@ -8831,7 +9320,7 @@ public class GameManager : MonoBehaviour
 
             FillEligibleFromIndices(remaining);
             SetPhase(Phase.Clause);
-            hintBanner?.Show($"FLASH {DieTag(currentFlashFace)} — Clause.");
+            hintBanner?.Show($"BRELAN {DieTag(currentFlashFace)} — Confirmation.");
 
             // ⚠️ Si l’artefact est éphémère, on NE retire PAS le dé tout de suite (sinon on casse le flash).
             // On le retirera au NEXT via CleanupAddedDice().
@@ -8864,8 +9353,8 @@ public class GameManager : MonoBehaviour
 
             if (rescuedClause)
             {
-                JournalPlayer($"Clause réussie in extremis avec un {DieTag(face)} (+{pointsSingle} pts)");
-                uiLog?.Append("Soleil en bouteille : Clause sauvée in extremis.");
+                JournalPlayer($"Confirmation réussie in extremis avec un {DieTag(face)} (+{pointsSingle} pts)");
+                uiLog?.Append("Soleil en bouteille : Confirmation sauvée in extremis.");
             }
 
             if (phase == Phase.WaitEnd) SetPhase(Phase.Normal);
@@ -8885,8 +9374,8 @@ public class GameManager : MonoBehaviour
             if (flashPendingResolution && phase == Phase.Clause)
             {
                 flashPendingResolution = false;
-                ShowAction("Flash dégagé (Soleil en bouteille). Tu peux BANK ou ROLL le reste.");
-                uiLog?.Append("Clause dégagée par Soleil en bouteille.");
+                ShowAction("Brelan dégagé (Soleil en bouteille). Tu peux BANK ou ROLL le reste.");
+                uiLog?.Append("Confirmation dégagée par Soleil en bouteille.");
                 SetPhase(Phase.Normal);     // retour au flow normal (sélection/banque/relance)
                 ApplyButtonsState();
             }
@@ -8922,11 +9411,11 @@ public class GameManager : MonoBehaviour
                 RestoreWimpoutScoreIfAny();       // rend les points du Flash mis « en péril »
                 currentFlashFace = lastFlashFace;
                 flashPendingResolution = true;
-                JournalPlayer($"Clause relancée : la face {DieTag(currentFlashFace)} est ramenée par le dé d'ajout");
-                uiLog?.Append("Dé d'ajout sur la face du Flash : Clause ré-armée (avant l'artefact de dernière chance).");
+                JournalPlayer($"Confirmation relancée : la face {DieTag(currentFlashFace)} est ramenée par le dé d'ajout");
+                uiLog?.Append("Dé d'ajout sur la face du Brelan : Confirmation ré-armée (avant l'artefact de dernière chance).");
             }
             SetPhase(Phase.Clause);
-            hintBanner?.Show($"Dé d’ajout sur la face du Flash ({DieTag(currentFlashFace)}) — appuie sur ROLL pour continuer la Clause.");
+            hintBanner?.Show($"Dé d’ajout sur la face du Brelan ({DieTag(currentFlashFace)}) — appuie sur ROLL pour continuer la Confirmation.");
             RemoveAddedDieFromPool(dv, keepVisibleUntilNextAction: true, dimmedNotLocked: true);
             UpdateUI();
             ApplyButtonsState();
@@ -8957,7 +9446,7 @@ public class GameManager : MonoBehaviour
                 JournalPlayer("Dé surprise nul — sans effet, le jet reste jouable.");
                 uiLog?.Append("Dé surprise : lancé nul, mais des dés marquants restent sélectionnables.");
                 hintBanner?.Show(flashPendingResolution
-                    ? $"Dé surprise nul — sélectionne un {ScoringFacesTag()} pour dégager le Flash, ou ROLL."
+                    ? $"Dé surprise nul — sélectionne un {ScoringFacesTag()} pour dégager le Brelan, ou ROLL."
                     : "Dé surprise nul — sélectionne tes dés marquants, puis BANK ou ROLL.");
 
                 // Un Flash encore en attente implique la Clause : en phase Normale, il grise
@@ -8970,14 +9459,14 @@ public class GameManager : MonoBehaviour
             }
 
             JournalPlayer($"Dé surprise nul — tour raté{LostPointsSuffix()}.");
-            uiLog?.Append("Dé surprise : lancé nul → wimpout (aucun dé marquant disponible).");
+            uiLog?.Append("Dé surprise : lancé nul → Tour Perdu (aucun dé marquant disponible).");
 
             MarkPlayerTurnScoreAtRisk(); // remet à 0 (ou laisse « en péril » si sauvetage possible)
 
             bool canStillRescue = PlayerHasRescueArtifact();
             hintBanner?.Show(canStillRescue
                 ? "Dé surprise nul ! Un artefact peut encore sauver le tour — sinon NEXT."
-                : "Dé surprise nul — Wimpout. NEXT pour finir le tour.");
+                : "Dé surprise nul — Tour Perdu. NEXT pour finir le tour.");
 
             // Tant qu'un sauvetage reste possible, on ne clôt pas le match tout de suite.
             if (canStillRescue) pendingWinCheckOnContinue = true;
@@ -8993,7 +9482,7 @@ public class GameManager : MonoBehaviour
         if (flashPendingResolution)
         {
             SetPhase(Phase.Clause);
-            hintBanner?.Show("Le dé d’ajout n’est pas marquant — continue ta Clause ou ROLL.");
+            hintBanner?.Show("Le dé d’ajout n’est pas marquant — continue ta Confirmation ou ROLL.");
             RemoveAddedDieFromPool(dv, keepVisibleUntilNextAction: true, dimmedNotLocked: true);
             Artifacts_RefreshUI();
             yield break;
@@ -9013,7 +9502,7 @@ public class GameManager : MonoBehaviour
         turnScore = 0;
         UpdateUI();
         SetPhase(Phase.WaitEnd);
-        hintBanner?.Show("Wimpout.");
+        hintBanner?.Show("Tour Perdu.");
 
         Artifacts_RefreshUI();
     }
@@ -9034,6 +9523,16 @@ public class GameManager : MonoBehaviour
     }
 
     // Si on était en WaitEnd et qu’on vient de marquer via un artefact, repasse en Normal
+    // Le tour du joueur est-il terminé (wimpout ou fin de tour) en attente de CONTINUE ?
+    public bool Artifacts_IsPlayerWaitEnd => currentTurn == Turn.Player && phase == Phase.WaitEnd;
+
+    // Rétablit la fin de tour après un artefact qui avait rendu la main sans rien marquer :
+    // les dés qui ont fait wimpout ne doivent pas redevenir relançables.
+    public void Artifacts_RestorePlayerWaitEnd()
+    {
+        if (currentTurn == Turn.Player && phase != Phase.WaitEnd) SetPhase(Phase.WaitEnd);
+    }
+
     public void Artifacts_SetPhaseNormalIfWaitEnd()
     {
         if (currentTurn == Turn.Player)
@@ -9128,6 +9627,7 @@ public class GameManager : MonoBehaviour
     public void ClearScoreModifier()
     {
         _scoreMod = ActiveScoreMod.None();
+        loveFilterBankBonusPct = 0f;             // bonus du Filtre d'amour : valable un seul tour
         UpdateScoreModBadge(preview: false);     // masque le label
         // Pas besoin d’appeler RefreshScoreModRuntimePreview ici
     }
@@ -9178,7 +9678,13 @@ public class GameManager : MonoBehaviour
         // TRACE DIAG
         uiLog?.Append($"[BANK] turnScore={baseJetScore}, ScoreModActive={_scoreMod.IsActive}, mode={_scoreMod.mode}");
 
-        if (!_scoreMod.IsActive) return baseJetScore;
+        if (!_scoreMod.IsActive)
+        {
+            int final = ApplyLoveFilterBonus(baseJetScore);
+            ApplyLoveFilterBankLog(baseJetScore, final, ref appliedBadge);
+            ClearScoreModifier();
+            return final;
+        }
 
         int result = baseJetScore;
 
@@ -9234,9 +9740,24 @@ public class GameManager : MonoBehaviour
                 }
         }
 
+        // Filtre d'amour : en dernier, sur le score déjà modifié.
+        int afterMods = result;
+        result = ApplyLoveFilterBonus(afterMods);
+        ApplyLoveFilterBankLog(afterMods, result, ref appliedBadge);
+
         // consommé après application
         ClearScoreModifier();
         return result;
+    }
+
+    void ApplyLoveFilterBankLog(int before, int after, ref string badge)
+    {
+        if (loveFilterBankBonusPct <= 0f) return;
+        int pct = Mathf.RoundToInt(loveFilterBankBonusPct * 100f);
+        badge = string.IsNullOrEmpty(badge) ? $"+{pct}%" : $"{badge} +{pct}%";
+        hintBanner?.Show($"Filtre d’amour : {before} +{pct}% = {after}");
+        uiLog?.Append($"[LOVE+] +{pct}% appliqué : {before} → {after}");
+        JournalPlayerAction($"Filtre d’amour : +{pct}% sur la banque ({before} → {after})");
     }
 
     /// <summary>
@@ -9261,7 +9782,7 @@ public class GameManager : MonoBehaviour
             }
         }
 
-        return s;
+        return ApplyLoveFilterBonus(s);
     }
 
 
@@ -9277,6 +9798,13 @@ public class GameManager : MonoBehaviour
 
         // On masque si rien à montrer (pas de mod "du tour")
         bool hasPerTurn = _scoreMod.IsActive;
+        if (!hasPerTurn && loveFilterBankBonusPct > 0f)
+        {
+            int pct = Mathf.RoundToInt(loveFilterBankBonusPct * 100f);
+            scoreModLabel.gameObject.SetActive(true);
+            scoreModLabel.text = $"Bank estimée : {turnScore}→{ApplyLoveFilterBonus(turnScore)} (+{pct}%)";
+            return;
+        }
         if (!hasPerTurn)
         {
             scoreModLabel.text = "";
@@ -9325,6 +9853,10 @@ public class GameManager : MonoBehaviour
         scoreModLabel.text = string.IsNullOrEmpty(perTurnPreview)
             ? $"Bank estimée : {previewAfterPerTurn}"
             : $"Bank estimée : {perTurnPreview}";
+
+        // Filtre d'amour cumulé par-dessus le mod du tour.
+        if (loveFilterBankBonusPct > 0f)
+            scoreModLabel.text += $" → {ApplyLoveFilterBonus(previewAfterPerTurn)} (+{Mathf.RoundToInt(loveFilterBankBonusPct * 100f)}%)";
     }
 
 

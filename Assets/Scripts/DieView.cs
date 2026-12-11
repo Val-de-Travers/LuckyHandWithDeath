@@ -46,7 +46,7 @@ public class DieView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler
          blackSprites.five || blackSprites.six || blackSprites.ten || blackSprites.sun);
 
     // Image du SUN partagée par tous les dés : un dé de BASE peut afficher un Sun posé par un
-    // artefact (Miroir, Soleil en bouteille) alors que son jeu de sprites n'en contient pas.
+    // artefact (Miroir brisé, Soleil en bouteille) alors que son jeu de sprites n'en contient pas.
     // Le premier dé noir configuré la publie ici pour éviter une face vide.
     static Sprite _sharedSunSprite;
 
@@ -62,10 +62,10 @@ public class DieView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler
              "le même ratio que les autres (die_5 et die_10 font 384x390 au lieu de 384x384).")]
     public bool preserveFaceAspect = false;
 
-    [Header("Surlignage Flash")]
+    [Header("Surlignage Brelan")]
     // La couleur du cadre de FLASH vient de la palette partagée (GameColors.Flash) pour rester
     // identique au jaune « FLASH » du journal d'actions. Elle n'est donc plus réglable par dé.
-    [Tooltip("Épaisseur (px) des barres du cadre intérieur de Flash.")]
+    [Tooltip("Épaisseur (px) des barres du cadre intérieur de Brelan.")]
     public float flashFrameThickness = 6f;
     [Tooltip("Marge (px) entre le bord du dé et le cadre intérieur.")]
     public float flashFrameInset = 5f;
@@ -479,7 +479,7 @@ public class DieView : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler
         if (HasBlackSprites) s = FromBlack(blackSprites, face.Value);
         // 2) Sinon (ou face absente du jeu noir, ex: un 10 posé par un artefact) → jeu standard.
         if (s == null) s = FromNormal(sprites, face.Value);
-        // 3) Un SUN sur un dé de base (Miroir, Soleil en bouteille) : image partagée du dé noir.
+        // 3) Un SUN sur un dé de base (Miroir brisé, Soleil en bouteille) : image partagée du dé noir.
         if (s == null && face.Value == DieFace.Sun) s = _sharedSunSprite;
         faceImage.sprite = s;
 

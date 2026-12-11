@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: MarriageDowry
   m_EditorClassIdentifier: Assembly-CSharp::Artifact
   id: MarriageDowry
-  displayName: Dot de mariage
+  displayName: Dote de mariage
   description: x2 sur votre Bank du tour en cours.
   icon: {fileID: 21300000, guid: 090e4c5b16b8557429991810f171d2f5, type: 3}
   rarity: 2

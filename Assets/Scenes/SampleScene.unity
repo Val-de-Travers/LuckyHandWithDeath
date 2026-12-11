@@ -274,7 +274,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 10, y: 1.2224}
+  m_AnchoredPosition: {x: 10, y: 1.2223997}
   m_SizeDelta: {x: -28, y: -3.0301}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &12487483
@@ -791,7 +791,6 @@ RectTransform:
   - {fileID: 176919677}
   - {fileID: 1146277809}
   - {fileID: 167345283}
-  - {fileID: 680150341}
   m_Father: {fileID: 2074449734}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -2434,7 +2433,6 @@ MonoBehaviour:
   palierHudText: {fileID: 0}
   tourHudText: {fileID: 0}
   defeatsHudText: {fileID: 0}
-  enemyHudSlots: []
   playerScoreText: {fileID: 426601784}
   aiScoreText: {fileID: 1146277810}
   playerScoreGoalText: {fileID: 1150195279}
@@ -2491,7 +2489,9 @@ MonoBehaviour:
   escPanel: {fileID: 1534084777}
   escResumeButton: {fileID: 1629200798}
   escQuitButton: {fileID: 85858520}
-  menuSceneName: MainMenu
+  escOptionsButton: {fileID: 0}
+  gameSettings: {fileID: 0}
+  menuSceneName: MainMenu3D
   escPausesGame: 1
   traitPickResumeDelay: 0.9
   playerJournalText: {fileID: 562639618}
@@ -2565,6 +2565,14 @@ MonoBehaviour:
   aiMinDiceToReroll: 2
   devSkipArtifactPickButton: {fileID: 469193300}
   devDestroyCurrentArtifactButton: {fileID: 259515468}
+  artifactPassButton: {fileID: 0}
+  artifactDestroyButton: {fileID: 0}
+  artifactRerollButton: {fileID: 0}
+  pickDestroyConfirmMessage: "DETRUIRE : glisse l'artefact \xE0 d\xE9truire sur la
+    table pour confirmer \u2014 ou appuie \xE0 nouveau sur DETRUIRE pour annuler."
+  pickRerollConfirmMessage: "RELANCE : glisse l'artefact \xE0 sacrifier sur la table
+    pour relancer le choix \u2014 ou appuie \xE0 nouveau sur RELANCE pour annuler."
+  pickResultMessageDuration: 2.5
   counterPlayTimeout: 3
   counterPlayTimerBar: {fileID: 1985382192}
   disableCounterPlayToggle: {fileID: 777460368}
@@ -2613,6 +2621,10 @@ MonoBehaviour:
   - 0.35
   - 0.5
   - 1
+  portraitFrameName: ContourCharacter
+  toggle3DCharacter: {fileID: 0}
+  tutorialEnemyName: Le Tavernier
+  pickButtonLabelPadding: 0.1
   artifactPowers: {fileID: 56292370}
 --- !u!4 &183698590
 Transform:
@@ -4642,41 +4654,6 @@ RectTransform:
   m_AnchoredPosition: {x: 35.6, y: -14.7}
   m_SizeDelta: {x: 223.7572, y: 87.271}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!1 &374826179
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 374826180}
-  m_Layer: 0
-  m_Name: GameObject
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &374826180
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 374826179}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1800298950}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
-  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &377408751
 GameObject:
   m_ObjectHideFlags: 0
@@ -4966,7 +4943,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 9.99997}
+  m_AnchoredPosition: {x: 0, y: 9.9999695}
   m_SizeDelta: {x: 0, y: -20.00006}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &402066831
@@ -5713,6 +5690,55 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 443322288}
   m_CullTransparentMesh: 1
+--- !u!1 &447961649
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 447961651}
+  - component: {fileID: 447961650}
+  m_Layer: 0
+  m_Name: Game Post-Process
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &447961650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447961649}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 0
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: 8cea7ee41e09d88498293d0b43d4c78f, type: 2}
+--- !u!4 &447961651
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447961649}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &451939005
 GameObject:
   m_ObjectHideFlags: 0
@@ -5895,7 +5921,9 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 493109346}
+  - {fileID: 610688746}
   m_Father: {fileID: 2074449734}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -6285,6 +6313,81 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+--- !u!1 &478769257
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 478769258}
+  - component: {fileID: 478769260}
+  - component: {fileID: 478769259}
+  m_Layer: 5
+  m_Name: Checkmark
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &478769258
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 478769257}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 972896205}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 20, y: 20}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &478769259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 478769257}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 10901, guid: 0000000000000000f000000000000000, type: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &478769260
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 478769257}
+  m_CullTransparentMesh: 1
 --- !u!114 &482922604 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5171123280770126140, guid: 4b809c4e70d311e498fa299cb84bb951, type: 3}
@@ -6296,6 +6399,81 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+--- !u!1 &493109345
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 493109346}
+  - component: {fileID: 493109348}
+  - component: {fileID: 493109347}
+  m_Layer: 5
+  m_Name: FondCharacter
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &493109346
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493109345}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.5371529, y: 0.5371529, z: 0.5371529}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 452965517}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -0.00030947, y: -0.000039101}
+  m_SizeDelta: {x: 415.97, y: 421.17}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &493109347
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493109345}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.17254902, g: 0.17254902, b: 0.17254902, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &493109348
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493109345}
+  m_CullTransparentMesh: 1
 --- !u!1 &495770245
 GameObject:
   m_ObjectHideFlags: 0
@@ -6624,6 +6802,7 @@ GameObject:
   - component: {fileID: 519420031}
   - component: {fileID: 519420029}
   - component: {fileID: 519420030}
+  - component: {fileID: 519420033}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -6662,7 +6841,7 @@ MonoBehaviour:
     m_Bits: 1
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 0
+  m_RenderPostProcessing: 1
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
@@ -6714,11 +6893,11 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.3
-  far clip plane: 1000
+  near clip plane: 1
+  far clip plane: 200
   field of view: 34
   orthographic: 1
-  orthographic size: 5
+  orthographic size: 540
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -6743,12 +6922,26 @@ Transform:
   m_GameObject: {fileID: 519420028}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -10}
+  m_LocalPosition: {x: 960, y: 540, z: -100}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &519420033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 519420028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c28b2c36f4857594a8d7e232eb2c4126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Menu3DUiCamera
+  canvas: {fileID: 1512110167}
+  planeDistance: 100
 --- !u!1 &533577124
 GameObject:
   m_ObjectHideFlags: 0
@@ -7996,6 +8189,81 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 598801633}
   m_CullTransparentMesh: 1
+--- !u!1 &610688745
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 610688746}
+  - component: {fileID: 610688748}
+  - component: {fileID: 610688747}
+  m_Layer: 5
+  m_Name: ContourCharacter
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &610688746
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 610688745}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.5371529, y: 0.5371529, z: 0.5371529}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 452965517}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -0.00041196, y: -0.00032577}
+  m_SizeDelta: {x: 415.97, y: 421.17}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &610688747
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 610688745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 7702198566468071897, guid: 488ab87866594c54a8f4fddb4a015a7b, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &610688748
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 610688745}
+  m_CullTransparentMesh: 1
 --- !u!1 &611425153
 GameObject:
   m_ObjectHideFlags: 0
@@ -9196,41 +9464,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 675557841}
   m_CullTransparentMesh: 1
---- !u!1 &680150340
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 680150341}
-  m_Layer: 0
-  m_Name: GameObject
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &680150341
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 680150340}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 65157150}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
-  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &691713290
 GameObject:
   m_ObjectHideFlags: 0
@@ -11509,6 +11742,92 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -20, y: -20}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &865544476
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 865544477}
+  - component: {fileID: 865544478}
+  m_Layer: 5
+  m_Name: Toggle3DCharacter
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &865544477
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 865544476}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 972896205}
+  - {fileID: 878120415}
+  m_Father: {fileID: 1512110168}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 648, y: 214.95}
+  m_SizeDelta: {x: 231.5569, y: 28.2974}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &865544478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 865544476}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9085046f02f69544eb97fd06b6048fe2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Toggle
+  m_Navigation:
+    m_Mode: 3
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 972896206}
+  toggleTransition: 1
+  graphic: {fileID: 478769259}
+  m_Group: {fileID: 0}
+  onValueChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_IsOn: 0
 --- !u!1 &870794566
 GameObject:
   m_ObjectHideFlags: 0
@@ -11544,6 +11863,85 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &878120414
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 878120415}
+  - component: {fileID: 878120417}
+  - component: {fileID: 878120416}
+  m_Layer: 5
+  m_Name: Label
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &878120415
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 878120414}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 865544477}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 17.996002, y: -1.5003004}
+  m_SizeDelta: {x: -35.991, y: -3}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &878120416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 878120414}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_FontData:
+    m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    m_FontSize: 20
+    m_FontStyle: 0
+    m_BestFit: 0
+    m_MinSize: 2
+    m_MaxSize: 40
+    m_Alignment: 0
+    m_AlignByGeometry: 0
+    m_RichText: 1
+    m_HorizontalOverflow: 0
+    m_VerticalOverflow: 0
+    m_LineSpacing: 1
+  m_Text: Toggle 3D character
+--- !u!222 &878120417
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 878120414}
+  m_CullTransparentMesh: 1
 --- !u!1 &880791480
 GameObject:
   m_ObjectHideFlags: 0
@@ -12405,6 +12803,82 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+--- !u!1 &972896204
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 972896205}
+  - component: {fileID: 972896207}
+  - component: {fileID: 972896206}
+  m_Layer: 5
+  m_Name: Background
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &972896205
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 972896204}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 478769258}
+  m_Father: {fileID: 865544477}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 14.8638, y: -15.649}
+  m_SizeDelta: {x: 29.7274, y: 27.297}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &972896206
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 972896204}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &972896207
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 972896204}
+  m_CullTransparentMesh: 1
 --- !u!1 &977296100
 GameObject:
   m_ObjectHideFlags: 0
@@ -16453,7 +16927,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.003386, y: -100.73946}
+  m_AnchoredPosition: {x: 0.003386, y: -13}
   m_SizeDelta: {x: 0, y: 337.5783}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1334882703
@@ -17168,6 +17642,84 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1425006114}
   m_CullTransparentMesh: 0
+--- !u!1 &1435432337
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1435432338}
+  - component: {fileID: 1435432340}
+  - component: {fileID: 1435432339}
+  m_Layer: 9
+  m_Name: UI_Couleur
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1435432338
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1435432337}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1512110168}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1435432339
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1435432337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc42784cf147c0c48a680349fa168899, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GraphicRaycaster
+  m_IgnoreReversedGraphics: 1
+  m_BlockingObjects: 0
+  m_BlockingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+--- !u!223 &1435432340
+Canvas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1435432337}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_RenderMode: 2
+  m_Camera: {fileID: 0}
+  m_PlaneDistance: 100
+  m_PixelPerfect: 0
+  m_ReceivesEvents: 1
+  m_OverrideSorting: 0
+  m_OverridePixelPerfect: 0
+  m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
+  m_AdditionalShaderChannelsFlag: 0
+  m_UpdateRectTransformForStandalone: 0
+  m_SortingLayerID: 0
+  m_SortingOrder: 0
+  m_TargetDisplay: 0
 --- !u!1 &1439105204
 GameObject:
   m_ObjectHideFlags: 0
@@ -18172,8 +18724,8 @@ Canvas:
   m_GameObject: {fileID: 1512110164}
   m_Enabled: 1
   serializedVersion: 3
-  m_RenderMode: 0
-  m_Camera: {fileID: 0}
+  m_RenderMode: 1
+  m_Camera: {fileID: 519420031}
   m_PlaneDistance: 100
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
@@ -18224,6 +18776,7 @@ RectTransform:
   - {fileID: 166025301}
   - {fileID: 349307557}
   - {fileID: 1986475674}
+  - {fileID: 865544477}
   - {fileID: 1092051402}
   - {fileID: 1542518872}
   - {fileID: 639514909}
@@ -18234,6 +18787,7 @@ RectTransform:
   - {fileID: 1903697420}
   - {fileID: 1710622026}
   - {fileID: 1534084778}
+  - {fileID: 1435432338}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -18590,6 +19144,7 @@ MonoBehaviour:
   previewInEditor: 1
   slot: {fileID: 452965518}
   slotObjectName: Portrait_P2
+  frameObjectName: ContourCharacter
   testCharacter: {fileID: 919132149155446097, guid: e0f0bec3614fc9f4390af0ce9a0459e5, type: 3}
   controller: {fileID: 9100000, guid: 2586d76bc97d32143b70f676bb21dc88, type: 2}
   fieldOfView: 10
@@ -18612,13 +19167,13 @@ MonoBehaviour:
   - name: Fill
     enabled: 1
     position: {x: -2.5, y: 0.97, z: -0.45}
-    color: {r: 0.6698113, g: 0.7774816, b: 1, a: 1}
+    color: {r: 1, g: 1, b: 1, a: 1}
     intensity: 0.5
     range: 12
   - name: Rim
     enabled: 1
     position: {x: 3.64, y: 0.84, z: -1.99}
-    color: {r: 1, g: 0.85533005, b: 0.60784316, a: 1}
+    color: {r: 1, g: 1, b: 1, a: 1}
     intensity: 0.5
     range: 10
   castShadows: 0
@@ -21443,6 +21998,1366 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1747237589}
   m_CullTransparentMesh: 1
+--- !u!1 &1756720538
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1756720540}
+  - component: {fileID: 1756720539}
+  m_Layer: 0
+  m_Name: TutorialManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1756720539
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1756720538}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed1d5922e9ce38c46b815600f73ff05f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TutorialManager
+  testInEditor: 0
+  game: {fileID: 183698589}
+  scoreRoot: {fileID: 0}
+  inventoryButton: {fileID: 0}
+  steps:
+  - title: BIENVENUE
+    text: "Dans ce jeu vous incarnerez la mort qui affronte des mourants aux portes
+      de leur mort. Ceux ci on une chance de pouvoir s\u2019en sortir en vous affrontant
+      \xE0 un jeu de d\xE9s. Ce tutoriel t'explique le jeu pas \xE0 pas."
+    dialoguePosition: 1
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 6
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 2
+    score: 0
+    playerOpening: 2
+    aiOpening: 2
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright: []
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LES DES
+    text: "Le jeu se joue avec cinq d\xE9s particuliers. Les faces de base sont 2,
+      3, 4, 6. Mais ils existent trois autres faces un peu sp\xE9ciales."
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 0200000003000000040000000600000002000000
+    hintBanner: 2
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 19683709}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LES FACES SPECIALES QUI MARQUENT
+    text: "Ces faces sp\xE9ciales sont : Le 5 qui rapporte 5 points, le 10 qui en
+      rapporte 10, et le Soleil qui est la face la plus forte."
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 050000000a00000064000000
+    hintBanner: 2
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 19683709}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LE SOLEIL
+    text: "Le soleil est une face puissante. De base le soleil vaut 10 points mais
+      il peut \xE9galement remplacer n'importe quelle face pour cr\xE9er des combinaisons."
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 64000000
+    hintBanner: 2
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 19683709}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LES COMBINAISONS
+    text: 'Trois faces identiques forment un BRELAN : une combinaison qui rapporte
+      gros. Nous verrons les BRELANS, la CONFIRMATION et le FULL en jouant.'
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 060000000600000006000000
+    hintBanner: 2
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 19683709}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: QUI COMMENCE ? - 1
+    text: "Au d\xE9but de la partie, les 2 joueurs lance un d\xE9 chacun pour d\xE9t\xE9rminer
+      qui jouera en premier. Le chiffre le plus haut gagne. Si les 2 joueurs on les
+      m\xEAmes d\xE9s, pas de probl\xE8me on relance jusqu'\xE0 que l'un des deux
+      l'emporte sur l'autre."
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 1
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 1
+    setupPhase: 1
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 2
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 0500000002000000
+    highlightTarget: {fileID: 451939006}
+    keepBright:
+    - {fileID: 19683709}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: QUI COMMENCE ? - 2
+    text: C'est toi qui commence ! Appuie sur NEXT pour commencer ton tour.
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 1
+    requiredAction: 2
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 557744755}
+    keepBright:
+    - {fileID: 19683709}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LANCER LES DES
+    text: "Tu commences ! Appuie sur ROLL pour lancer les d\xE9s une premi\xE8re
+      fois."
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 1
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 2
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 05000000040000000a0000000600000006000000
+    highlightTarget: {fileID: 451939006}
+    keepBright:
+    - {fileID: 19683709}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: TON TOUR - 1
+    text: "Avec ces d\xE9s, tu peux s\xE9lectionner une ou plusieurs faces qui marquent
+      des points (de base 5, 10 ou SOLEIL), s\xE9lectionne au moins un d\xE9s marquant
+      dans ces 5 d\xE9s en le d\xE9pla\xE7ant dans la zone au dessus des d\xE9s,
+      tu verras les points correspondants apparaitre.\r\nAppuie sur ROLL pour lancer
+      le reste des d\xE9s que tu n\u2019auras pas s\xE9lectionn\xE9."
+    dialoguePosition: 2
+    disableDim: 0
+    advance: 1
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 1
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 020000000a0000000400000006000000
+    highlightTarget: {fileID: 19683709}
+    keepBright:
+    - {fileID: 19683709}
+    - {fileID: 373692236}
+    - {fileID: 451939006}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: TON TOUR - 2
+    text: "Voil\xE0 une autre face marquante ! Tu peux donc la s\xE9lectionner et
+      continuer \xE0 jouer.\r\nAvant chaque ROLL tu dois s\xE9lectionner au moins
+      une face marquante pour lancer les autres d\xE9s et esp\xE9rer marquer plus
+      de points. \r\nAppuie sur ROLL quand tu auras d\xE9plac\xE9 cette face au dessus."
+    dialoguePosition: 2
+    disableDim: 0
+    advance: 1
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 0400000064000000
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 19683709}
+    - {fileID: 373692236}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: TON TOUR - 3
+    text: "Une autre face marquante gr\xE2ce au Soleil. Son score de base est de
+      10 points.\nCela commence a faire quelques points, tu pourrais continuer \xE0
+      ROLL avec ce dernier d\xE9 mais pour le moment il serait de bon ton de s\xE9curiser
+      ce score en appuyant sur BANK."
+    dialoguePosition: 2
+    disableDim: 0
+    advance: 1
+    requiredAction: 1
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 2
+    aiOpening: 0
+    forceNextRoll: 040000000200000064000000
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 19683709}
+    - {fileID: 373692236}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: SCORE
+    text: "Ton score est ainsi conserv\xE9 et te voil\xE0 en route pour atteindre
+      l\u2019objectif du score de la partie contre ton adversaire. "
+    dialoguePosition: 1
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 1800298950}
+    keepBright: []
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: "35 points d\u2019ouverture"
+    text: "A noter que pour pouvoir rentrer dans la partie il faut imp\xE9rativement
+      atteindre au minimum 35 points pour pouvoir marquer davantage de points pour
+      la suite de la partie.\nSi lors de ton tour ce score n\u2019est pas atteint
+      ton tour et ton score sont perdu.\nQuand cela est fait tu pourras BANK du score
+      normalement le reste de la partie"
+    dialoguePosition: 1
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 1
+    aiOpening: 1
+    forceNextRoll: 
+    highlightTarget: {fileID: 1800298950}
+    keepBright:
+    - {fileID: 1800298950}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: "TOUR DE L\u2019ADVERSAIRE - 1"
+    text: "Au tour de l\u2019adversaire, il a les m\xEAmes contraintes que toi et
+      lui aussi vise le score de l\u2019objectif de la partie.\nAppuie sur Next pour
+      qu\u2019il puisse jouer."
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 1
+    requiredAction: 2
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 1
+    resetDice: 1
+    setupPhase: 9
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 2
+    aiOpening: 1
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 557744755}
+    - {fileID: 19683709}
+    - {fileID: 373692236}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: "TOUR DE L\u2019ADVERSAIRE - 2"
+    text: "3 faces marquante pour lui, il peut continuer \xE0 jouer, \xE0 ses risques
+      et pu\xE9rils.."
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 4
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 3
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 0a00000005000000050000000200000006000000
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 19683709}
+    - {fileID: 373692236}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: "TOUR DE L\u2019ADVERSAIRE - 3"
+    text: "Il n\u2019a eu aucune face marquante avec le lanc\xE9 des 2 autres d\xE9s
+      qui restaient, c\u2019est donc un tour et des points qui sont perdu pour lui.
+      Si une relance ne produit aucune face qui marque, tu perds tous les points
+      non banqu\xE9s du tour. Savoir s'arr\xEAter \xE0 temps est le c\u0153ur du
+      jeu.\nAppuie sur NEXT pour continuer"
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 1
+    requiredAction: 2
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 10
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 0400000006000000
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 557744755}
+    - {fileID: 19683709}
+    - {fileID: 373692236}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LE BRELAN & LA CONFIRMATION - 1
+    text: A toi de jouer !
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 1
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 2
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 0400000004000000040000000200000006000000
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 451939006}
+    - {fileID: 19683709}
+    - {fileID: 373692236}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LE BRELAN & LA CONFIRMATION - 2
+    text: "Tu as un BRELAN de 4 ! Ce qui fait donc 40 points en score. Le BRELAN
+      vaut toujours 10x le nombre du d\xE9. Ce trio de d\xE9s est automatiquement
+      s\xE9lectionn\xE9 car il est obligatoire de le prendre en compte et valider
+      un BRELAN.\r\nLa CONFIRMATION vient donc de s\u2019enclencher, appuie sur ROLL
+      pour tenter cela sur les 2 autres d\xE9s"
+    dialoguePosition: 2
+    disableDim: 0
+    advance: 1
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 0a00000004000000
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 699701202}
+    - {fileID: 19683709}
+    - {fileID: 373692236}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LE BRELAN & LA CONFIRMATION - 3
+    text: "La CONFIRMATION est r\xE9ussit car tu as eu une face marquante !\r\nTu
+      peux donc BANK ce score ou sinon tu peux ROLL pour esp\xE9rer plus de points.\r\nPour
+      l\u2019exemple tu vas BANK. D\xE9place le d\xE9 dans la zone qui confirmera
+      donc ton BRELAN et appuie sur BANK."
+    dialoguePosition: 2
+    disableDim: 0
+    advance: 1
+    requiredAction: 1
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 699701202}
+    - {fileID: 19683709}
+    - {fileID: 373692236}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LA TOTAL - 1
+    text: "Mais voyons ce qui se passe si tous les d\xE9s sont marqu\xE9s. Cela comporte
+      son lot de risque aussi..\nLaissons l\u2019adversaire prendre ce risque l\xE0."
+    dialoguePosition: 2
+    disableDim: 0
+    advance: 1
+    requiredAction: 2
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 1
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 19683709}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LA TOTAL - 2
+    text: "L\u2019adversaire a fait un jet o\xF9 tous ces d\xE9s sont marquants,
+      en l'occurrence un BRELAN de 5, un 10 et un SOLEIL.\r\nDans le cas o\xF9 tous
+      les d\xE9s sont s\xE9lectionn\xE9s il est obligatoire de CONFIRMER les 5 d\xE9s
+      pour pouvoir continuer \xE0 jouer et m\xEAme BANK son score apr\xE8s coup."
+    dialoguePosition: 2
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 1
+    setupPhase: 3
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 0500000005000000050000000a00000064000000
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 19683709}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LA TOTAL - 3
+    text: "Heureusement pour lui il a eu une face marquante. Ce qui fait qu\u2019il
+      peut continuer \xE0 jouer. Sinon il aurait perdu tout son score en cours. L\xE0
+      il y aurait le choix de soit BANK pour s\xE9curiser son score ou de ROLL pour
+      esp\xE9rer plus de points en prenant plus de risque. Il en reste l\xE0 et BANK.
+      On peut donc passer \xE0 ton tour."
+    dialoguePosition: 2
+    disableDim: 0
+    advance: 1
+    requiredAction: 2
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 10
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 0200000004000000060000000500000004000000
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 19683709}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 183698589}
+          m_TargetAssemblyTypeName: GameManager, Assembly-CSharp
+          m_MethodName: Tutorial_AIBank
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LE JOURNAL D'ACTIONS
+    text: "Au cas o\xF9, tu peux te r\xE9f\xE9rer aux actions de chaque joueur dans
+      leur journal d'action personnel r\xE9p\xE9rtoriant ainsi les derni\xE8res actions
+      du dernier tour."
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 763082452}
+    keepBright:
+    - {fileID: 1691410182}
+    - {fileID: 763082452}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LA CAMPAGNE
+    text: "En dehors du tutoriel, tu affrontes une s\xE9rie d'adversaires : c'est
+      le mode campagne, organis\xE9 en paliers de difficult\xE9 croissante.\nAppuie
+      sur le bouton Palier."
+    dialoguePosition: 1
+    disableDim: 0
+    advance: 1
+    requiredAction: 3
+    autoDelay: 2
+    postActionDelay: 0.1
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 1
+    setupPhase: 6
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 1056416858}
+    keepBright:
+    - {fileID: 1056416858}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LES PALIERS
+    text: Chaque palier propose 3 nouveaux adversaire. Les vaincre te fait gagner
+      des artefacts par adversaires, des traits de personnage et finalement progresser
+      vers le Boss final.
+    dialoguePosition: 1
+    disableDim: 0
+    advance: 1
+    requiredAction: 6
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 1741068270}
+    keepBright:
+    - {fileID: 2144094696}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LES ARTEFACTS - 1
+    text: "Entre chaque adversaire, il te sera donc propos\xE9 3 Artefacts si tu
+      gagnes le duel mais qu\u2019un seul si tu perds. Un Artefact peut modifier
+      la fa\xE7on de jouer le temps d\u2019un tour. Il existe plusieurs types d\u2019Artefact
+      diff\xE9rents : Ajout, Transformation, Relance, Score et Contre-jeu. Voici
+      quelques exemples de chaque type."
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 4
+    artifactChoices:
+    - {fileID: 11400000, guid: b5ab76360f14c6a4db2c5b2a947207a0, type: 2}
+    - {fileID: 11400000, guid: e71eb79f14c68934aaf720fa2c18363c, type: 2}
+    - {fileID: 11400000, guid: 394ed3b3aa060654498a5e0cbf35fbe1, type: 2}
+    artifactSelectable: 0
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 2
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 1334882702}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LES ARTEFACTS - 2
+    text: "Choisis l\u2019un des deux en cliquant dessus ou en le d\xE9pla\xE7ant
+      sur ton personnage \xE0 gauche.\LA savoir que durant la phase de choix il est
+      possible passer cette \xE9tape si aucun Artefact ne vous int\xE9resse o\xF9
+      m\xEAme de d\xE9truire l\u2019un de vos Artefacts en \xE9change d\u2019une
+      vie suppl\xE9mentaire. Nous y reviendrons."
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 1
+    requiredAction: 4
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 4
+    artifactChoices:
+    - {fileID: 11400000, guid: e78486397abe0264aa22a43cc4e12c75, type: 2}
+    - {fileID: 11400000, guid: a338d3e4d735aa042af67069ed2b6469, type: 2}
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 2
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 984049099}
+    - {fileID: 1334882702}
+    - {fileID: 1895578670}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LES ARTEFACTS - 3
+    text: "L\u2019Artefact est maintenant bien au chaud dans ton inventaire. \LEssaie
+      le dans cette situation en le glissant sur les d\xE9s !  "
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 1
+    requiredAction: 1
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 1
+    setupPhase: 7
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 1
+    score: 1
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 05000000050000000a0000000200000003000000
+    highlightTarget: {fileID: 1549280768}
+    keepBright:
+    - {fileID: 1549280768}
+    - {fileID: 303472580}
+    - {fileID: 2108405058}
+    - {fileID: 19683709}
+    - {fileID: 699701202}
+    allowInventory: 1
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LES ARTEFACTS - 4
+    text: "Pour ce qui est du type Contre-jeu c\u2019est particulier. Cela te permet
+      de jouer durant le tour de ton adversaire. Lors d\u2019une fen\xEAtre d\u2019action
+      pendant son tour, une barre de temps va apparaitre, si ton inventaire n\u2019est
+      pas ouvert, elle va se r\xE9duire ce qui continuera son tour.\nSi tu ouvres
+      ton inventaire, le temps s\u2019arr\xEAtes et il est possible d\u2019utiliser
+      l\u2019Artefact. Essaie ! "
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 1
+    requiredAction: 2
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 1
+    resetDice: 0
+    setupPhase: 12
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory:
+    - {fileID: 11400000, guid: e71eb79f14c68934aaf720fa2c18363c, type: 2}
+    showDiceFaces: 
+    hintBanner: 1
+    score: 1
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 0500000005000000050000000200000003000000
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 1549280768}
+    - {fileID: 303472580}
+    - {fileID: 557744755}
+    - {fileID: 1985382191}
+    allowInventory: 1
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LES TRAITS - 1
+    text: "Les traits sont des pouvoirs constants ou \xE0 usage unique contre un
+      adversaire pouvant \xEAtre obtenu entre les paliers. Chacun des adversaires
+      que vous affrontez on un trait qui lui ait propre. Si vous arrivez \xE0 battre
+      un ou plusieurs adversaires au court d\u2019un palier, il vous sera proposez
+      leurs trait \xE0 assimiler \xE0 la fin du palier."
+    dialoguePosition: 0
+    disableDim: 0
+    advance: 1
+    requiredAction: 4
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 5
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 1334882702}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 11500000, guid: ed1d5922e9ce38c46b815600f73ff05f, type: 3}
+          m_TargetAssemblyTypeName: UnityEditor.MonoScript, UnityEditor.CoreModule
+          m_MethodName: set_name
+          m_Mode: 5
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: Tutorial_TraitPickList("player.tax,player.resurrection,boss.tide")
+            m_BoolArgument: 0
+          m_CallState: 2
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LES TRAITS - 2
+    text: "Vos traits et ceux de l\u2019adversaire sont consultable \xE0 tous moment
+      \xE0 cot\xE9 de des personnages.\nIl n\u2019est pas possible de les enlever,
+      ils vous suivront tout le long de la partie."
+    dialoguePosition: 1
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 984049099}
+    - {fileID: 292912196}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LES ADVERSAIRES
+    text: "Chaque partie est diff\xE9rente car les adversaires que vous allez affronter
+      sont \xE0 chaque fois al\xE9atoire. Plus vous avancerez dans les paliers plus
+      il y a des chances qu\u2019ils aient un Artefact  \xE0 utiliser contre vous. "
+    dialoguePosition: 1
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 452965517}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LE BOSS
+    text: "Au 5\xE8me palier, vous affronterez donc le BOSS, qui est s\xFBr d\u2019avoir
+      un artefact voir m\xEAme deux. Qui poss\xE8de son trait de personnage ainsi
+      qu\u2019un trait boss al\xE9atoire qui modifie la partie de fa\xE7on consid\xE9rable."
+    dialoguePosition: 1
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright:
+    - {fileID: 452965517}
+    - {fileID: 292912196}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: LA DEFAITE
+    text: "Vous avez trois vies \xE0 disposition. Si vous arrivez au bout du compte,
+      la partie est perdue.\nMais souvenez vous, en sacrifiant un artefact durant
+      une phase de choix, vous pouvez r\xE9cup\xE9rer une vie."
+    dialoguePosition: 1
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 280138216}
+    keepBright:
+    - {fileID: 280138216}
+    allowInventory: 0
+    returnToMenu: 0
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  - title: A TOI DE JOUER !
+    text: "Voil\xE0 l'essentiel ! Au besoin tu peux refaire le tuto depuis le menu
+      du jeu et sinon pendant une partie les r\xE8gles sont consultable depuis un
+      bouton en haut \xE0 gauche. Bonnes parties !"
+    dialoguePosition: 1
+    disableDim: 0
+    advance: 0
+    requiredAction: 0
+    autoDelay: 2
+    postActionDelay: 0.6
+    hintOverride: 
+    allowedActions: 
+    forceEnableAction: 0
+    resetDice: 0
+    setupPhase: 0
+    artifactChoices: []
+    artifactSelectable: 1
+    giveToInventory: []
+    showDiceFaces: 
+    hintBanner: 0
+    score: 0
+    playerOpening: 0
+    aiOpening: 0
+    forceNextRoll: 
+    highlightTarget: {fileID: 0}
+    keepBright: []
+    allowInventory: 0
+    returnToMenu: 1
+    onEnter:
+      m_PersistentCalls:
+        m_Calls: []
+    onExit:
+      m_PersistentCalls:
+        m_Calls: []
+  autoStart: 1
+  startDelay: 0.3
+  dialogueCanvas: {fileID: 0}
+  dialoguePanel: {fileID: 0}
+  titleLabel: {fileID: 0}
+  bodyLabel: {fileID: 0}
+  continueHint: {fileID: 0}
+  inputBlocker: {fileID: 0}
+  highlightFrame: {fileID: 0}
+  titleFont: {fileID: 11400000, guid: 5c94bc544ce90ee44881fdf355379ff0, type: 2}
+  bodyFont: {fileID: 11400000, guid: ed292c379812a6842ad876d748bc0902, type: 2}
+  blockerColor: {r: 0, g: 0, b: 0, a: 0.45}
+  panelColor: {r: 0, g: 0, b: 0, a: 1}
+  textColor: {r: 1, g: 1, b: 1, a: 1}
+  highlightColor: {r: 0.8901961, g: 0.29803923, b: 0.29803923, a: 0.28}
+  sortingOrder: 5000
+  bottomMargin: 12
+  dialogueSize: {x: 960, y: 240}
+  bottomDialogueSize: {x: 1600, y: 170}
+  topDialogueSize: {x: 1600, y: 170}
+  topMargin: 12
+--- !u!4 &1756720540
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1756720538}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1079.5214, y: 562.7587, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1756962374
 GameObject:
   m_ObjectHideFlags: 0
@@ -21852,7 +23767,6 @@ RectTransform:
   - {fileID: 817251888}
   - {fileID: 426601783}
   - {fileID: 1150195278}
-  - {fileID: 374826180}
   m_Father: {fileID: 1364706165}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -24597,7 +26511,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 1.8737183, y: 11.891301}
+  m_AnchoredPosition: {x: 1.8737183, y: 11.891296}
   m_SizeDelta: {x: 207.1062, y: -207.69708}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2047831506
@@ -25257,7 +27171,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 1.9172668, y: 23.459955}
+  m_AnchoredPosition: {x: 1.9172668, y: 23.45996}
   m_SizeDelta: {x: 3.8046265, y: -557.6191}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2108405059
@@ -26189,6 +28103,7 @@ SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 183698590}
+  - {fileID: 1756720540}
   - {fileID: 519420032}
   - {fileID: 619394802}
   - {fileID: 1720687286}
@@ -26196,3 +28111,4 @@ SceneRoots:
   - {fileID: 1543608048}
   - {fileID: 1542613584}
   - {fileID: 1512110168}
+  - {fileID: 447961651}

@@ -20027,8 +20027,8 @@ MonoBehaviour:
       m_PersistentCalls:
         m_Calls: []
   - title: LES COMBINAISONS
-    text: 'Trois faces identiques forment un FLASH : une combinaison qui rapporte
-      gros. Nous verrons les FLASH, la CLAUSE et le FULL en jouant.'
+    text: 'Trois faces identiques forment un BRELAN : une combinaison qui rapporte
+      gros. Nous verrons les BRELANS, la CONFIRMATION et le FULL en jouant.'
     dialoguePosition: 0
     disableDim: 0
     advance: 0
@@ -20419,7 +20419,7 @@ MonoBehaviour:
     onExit:
       m_PersistentCalls:
         m_Calls: []
-  - title: LE FLASH & LA CLAUSE - 1
+  - title: LE BRELAN & LA CONFIRMATION - 1
     text: A toi de jouer !
     dialoguePosition: 0
     disableDim: 0
@@ -20451,11 +20451,11 @@ MonoBehaviour:
     onExit:
       m_PersistentCalls:
         m_Calls: []
-  - title: LE FLASH & LA CLAUSE - 2
-    text: "Tu as un flash de 4 ! Ce qui fait donc 40 points en terme de score. Le
-      FLASH vaut toujours 10x le num\xE9ro du d\xE9 en FLASH. Ce trio de d\xE9s est
+  - title: LE BRELAN & LA CONFIRMATION - 2
+    text: "Tu as un brelan de 4 ! Ce qui fait donc 40 points en terme de score. Le
+      BRELAN vaut toujours 10x le num\xE9ro du d\xE9 en BRELAN. Ce trio de d\xE9s est
       automatiquement s\xE9lectionn\xE9 car il est obligatoire de prendre en compte
-      et valider un FLASH.\nLa CLAUSE vient de s\u2019enclencher, appuie sur ROLL
+      et valider un BRELAN.\nLa CONFIRMATION vient de s\u2019enclencher, appuie sur ROLL
       pour tenter cela sur les 2 autres d\xE9s"
     dialoguePosition: 0
     disableDim: 0
@@ -20487,8 +20487,8 @@ MonoBehaviour:
     onExit:
       m_PersistentCalls:
         m_Calls: []
-  - title: LE FLASH & LA CLAUSE - 3
-    text: "La CLAUSE est r\xE9ussit car tu as eu une face marquante !\nTu peux donc
+  - title: LE BRELAN & LA CONFIRMATION - 3
+    text: "La CONFIRMATION est r\xE9ussit car tu as eu une face marquante !\nTu peux donc
       BANK ce score ou sinon tu peux ROLL pour esp\xE9rer plus de points.\LPour l\u2019exemple
       tu vas BANK."
     dialoguePosition: 0

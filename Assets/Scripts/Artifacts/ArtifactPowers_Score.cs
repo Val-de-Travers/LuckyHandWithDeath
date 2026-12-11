@@ -23,7 +23,7 @@ public class FuneralLedgerEffect : IArtifactEffect
 
         if (!allow)
         {
-            reason = "Utilisable avant la Clause (ou avant/juste après le 1er jet).";
+            reason = "Utilisable avant la Confirmation (ou avant/juste après le 1er jet).";
             return false;
         }
 
@@ -49,7 +49,7 @@ public class FuneralLedgerEffect : IArtifactEffect
 
         gm.hintBanner?.Show(
             gm.CanActivateScorePreClauseNow()
-            ? $"Livre des Comptes Funèbres armé : le FLASH comptera dans le seuil (puis ×{Mathf.RoundToInt((1f+bonusPct)*100)}% si atteint)."
+            ? $"Livre des Comptes Funèbres armé : le BRELAN comptera dans le seuil (puis ×{Mathf.RoundToInt((1f+bonusPct)*100)}% si atteint)."
             : $"Livre des Comptes Funèbres activé : +{Mathf.RoundToInt(bonusPct*100)}% si le seuil est atteint, sinon {penaltyFlat}."
         );
 
@@ -156,17 +156,17 @@ public class CursedCoffinEffect : IArtifactEffect
 }
 
 /// <summary>
-/// LÉGENDAIRE — "Chemin boisé"
+/// LÉGENDAIRE — "Clefs du croquemort"
 /// Concède le combat en cours (compté comme perdu) SANS perdre de vie. Interdit contre le Boss.
 /// </summary>
-public class WoodedPathEffect : IArtifactEffect
+public class UndertakerKeysEffect : IArtifactEffect
 {
     public bool IsUsableNow(GameManager gm, out string reason)
     {
         reason = null;
         if (gm == null) { reason = "Contexte manquant."; return false; }
         if (!gm.CanConcedeMatchNow())
-        { reason = "Chemin boisé : inutilisable ici (ou contre le Boss)."; return false; }
+        { reason = "Clefs du croquemort : inutilisable ici (ou contre le Boss)."; return false; }
         return true;
     }
 
@@ -178,11 +178,11 @@ public class WoodedPathEffect : IArtifactEffect
 }
 
 /// <summary>
-/// LÉGENDAIRE — "Loto post mortem"
+/// LÉGENDAIRE — "Bingo post-mortem"
 /// Gain instantané de 150 points, PUIS fin du tour : le score du tour en cours est annulé
 /// (les 150 points ne s'y ajoutent pas) et la main passe à l'adversaire.
 /// </summary>
-public class LotoPostMortemEffect : IArtifactEffect
+public class BingoPostMortemEffect : IArtifactEffect
 {
     public bool IsUsableNow(GameManager gm, out string reason)
     {
@@ -196,7 +196,7 @@ public class LotoPostMortemEffect : IArtifactEffect
     public void BeginUse(GameManager gm, Action onConsumed)
     {
         onConsumed?.Invoke();             // on se retire de l'inventaire AVANT de clore le tour
-        gm.Artifact_LotoPostMortem();
+        gm.Artifact_BingoPostMortem();
     }
 }
 
